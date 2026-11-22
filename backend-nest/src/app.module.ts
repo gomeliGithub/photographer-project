@@ -28,7 +28,7 @@ import { ValidateClientRequestsService } from './services/validate-client-reques
 
 import { IAdminWithoutRelationFields } from '@photographer-project/types';
 
-const NODE_ENV: string = process.env['NODE_ENV'] as string; console.log(NODE_ENV); ////////
+const NODE_ENV: string = process.env['NODE_ENV'] as string;
 
 @Module({
     imports: [
