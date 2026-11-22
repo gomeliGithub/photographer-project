@@ -127,10 +127,3 @@ frontend-react/test/reports
 
 # Public images
 frontend-react/public/images_thumbnail
-
-
-
-# ----- Docker ------
-
-docker-compose.dev.yml
-docker-compose.prod.yml
