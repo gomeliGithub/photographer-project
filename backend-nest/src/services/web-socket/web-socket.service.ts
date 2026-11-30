@@ -3,12 +3,15 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { WebSocketServer } from 'ws';
 
 import * as fs from 'fs';
+import type { ReadStream } from 'fs';
 import * as fsPromises from 'fs/promises';
 import path from 'path';
 
-import { ImageControlModule } from '../../modules/image-control.module';
+import { fileTypeFromBuffer, type FileTypeResult } from 'file-type';
 
-import { PrismaService } from '../../../prisma/prisma.service';
+import { ImageControlModule } from '../../common-entities/image-control/image-control.module';
+
+import { PrismaService } from '../../common-entities/prisma/prisma.service';
 import { AppService } from '../../app.service';
 import { AdminPanelService } from '../admin-panel/admin-panel.service';
 import { ImageControlService } from '../image-control/image-control.service';
@@ -116,15 +119,15 @@ export class WebSocketService {
                     );
 
                     const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
-                    const compressImageResult: boolean = await imageControlServiceRef.compressImage(currentWebSockeClient.activeAdminId, {
+                    await imageControlServiceRef.compressImage(currentWebSockeClient.activeAdminId, { // const compressImageResult: boolean = 
                         inputImagePath: newWebSocketClient.imagePath, 
                         outputDirPath: this._appService.clientCompressedImagesDir,
                         originalImageSize: newWebSocketClient.imageMetaSize, 
                         imageAdditionalData: currentWebSockeClient.imageAdditionalData
                     });
         
-                    if ( !compressImageResult ) await this._closeConnection(webSocketClientId, true, 'CompressImage');
-                    else {
+                    // if ( !compressImageResult ) await this._closeConnection(webSocketClientId, true, 'CompressImage');
+                    // else {
                         if ( newWebSocketClient.cancelUploadImageMessageIsReceived ) this._setCompressNewImageIsDoneStatus(true, currentWebSockeClient, currentWebSockeClient.activeAdminId, currentWebSockeClient.imagePath, this._appService.clientCompressedImagesDir);
 
                         const successMessage: IWSMessage = this._createMessage('uploadImage', 'FINISH', { 
@@ -135,7 +138,7 @@ export class WebSocketService {
                         currentWebSockeClient.connection?.send(JSON.stringify(successMessage));
 
                         await this._closeConnection(newWebSocketClient._id);
-                    }
+                    // }
                 }
             });
 
@@ -234,6 +237,13 @@ export class WebSocketService {
                 if ( currentWebSocketClient.uploadedSize === 0 ) await this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ this.webSocketServerPort }] WebSocketClientId --- ${ webSocketClientId }, 
                 login --- ${ currentWebSocketClient.activeAdminLogin }. Upload file ${ currentWebSocketClient.imageMetaName }, size --- ${ currentWebSocketClient.imageMetaSize } is started`, false, 'webSocket');
 
+                /////////////////////////// CHECK ////////////////////////////////
+                if ( currentWebSocketClient.uploadedSize > 4100  ) {
+                    const typeValidationResult = await this._imageTypeValidate(currentWebSocketClient);
+                    if ( !typeValidationResult ) await this._closeConnection(currentWebSocketClient._id, true, 'Stream');
+                }
+                /////////////////////////// CHECK ////////////////////////////////
+
                 currentWebSocketClient.uploadedSize += fileData.length;
 
                 currentWebSocketClient.activeWriteStream?.write(fileData, async () => {
@@ -310,7 +320,7 @@ export class WebSocketService {
                     await this._appService.logLineAsync(
                         `${ process.env['SERVER_DOMAIN'] } [${ process.env['WEBSOCKETSERVER_PORT'] }] WebSocketClientId --- ${ webSocketClientId }, login --- ${ currentClient.activeAdminLogin }. ${ errorMessage }`,
                         true, 'webSocket'
-                    );
+                    ); // true, 'webSocket'
                 } else this._webSocketClients = this._webSocketClients.filter(client => client._id !== currentClient._id);
 
                 this._adminPanelService.previousActiveImageOperations.upload = false; // this._adminPanelService.previousUploadImageProcessIsActive = false;
@@ -350,5 +360,47 @@ export class WebSocketService {
         if ( activeUploadsClientNumber > 3 ) return 'PENDING';
 
         return null;
+    }
+
+    private async _imageTypeValidate (currentWebSocketClient: IWebSocketClient): Promise<boolean> {
+        const { _id, activeAdminLogin, imagePath, uploadedSize } = currentWebSocketClient;
+
+        const imageFirstBytes: Buffer[] = [];
+
+        const readStream: ReadStream = fs.createReadStream(imagePath, {
+            start: 0,
+            end: uploadedSize
+        });
+
+        for await ( const chunk of readStream ) {
+            imageFirstBytes.push(chunk);
+
+            await this._appService.logLineAsync(`
+                ${ process.env['SERVER_DOMAIN'] } [${ this.webSocketServerPort }] ImageTypeValidate - bytes readed: ${ chunk.toString() }. WebSocketClientId --- ${ _id }, login --- ${ activeAdminLogin }`, 
+                false, 'webSocket'
+            );
+        }
+
+        await this._appService.logLineAsync(`
+            ${ process.env['SERVER_DOMAIN'] } [${ this.webSocketServerPort }] ImageTypeValidate - first bytes fully readed. WebSocketClientId --- ${ _id }, login --- ${ activeAdminLogin }`, 
+            false, 'webSocket'
+        );
+
+        let ext: string = '';
+
+        const imageFirstBytesBuffer: Buffer<ArrayBuffer> = Buffer.concat(imageFirstBytes);
+        const fileTypeFromFileResult: FileTypeResult | undefined = await fileTypeFromBuffer(imageFirstBytesBuffer);
+        if ( fileTypeFromFileResult ) ext = fileTypeFromFileResult.ext;
+
+        if ( !this._appService.supportedImageFileTypes.map(imageFileType => imageFileType.replace('image/', '')).includes(ext) ) {
+            await this._appService.logLineAsync(`
+                ${ process.env['SERVER_DOMAIN'] } [${ this.webSocketServerPort }] ImageTypeValidate - validation is failed. WebSocketClientId --- ${ _id }, login --- ${ activeAdminLogin }`, 
+                false, 'webSocket'
+            );
+
+            return false;
+        }
+
+        return true;
     }
 }

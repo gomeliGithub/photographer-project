@@ -2,7 +2,11 @@
 {
     "compileOnSave": false,
     "compilerOptions": {
-        "rootDir": ".",
+        "module": "nodenext", // "commonjs",
+        "moduleResolution": "nodenext", // "node",
+        "target": "ESNext", // "ES2022",
+        "resolvePackageJsonExports": true,
+        "rootDir": "./src",
         "outDir": "./dist",
         "forceConsistentCasingInFileNames": true,
         "strict": true,
@@ -12,14 +16,12 @@
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
         "esModuleInterop": true,
+        "isolatedModules": true,
         "sourceMap": true,
-        "declaration": false,
+        "declaration": true,
         "experimentalDecorators": true,
         "removeComments": true,
-        "moduleResolution": "nodenext", // "node",
         "importHelpers": true,
-        "target": "ESNext", // "ES2022",
-        "module": "nodenext", // "commonjs",
         "useDefineForClassFields": true,
         "emitDecoratorMetadata": true,
         "allowSyntheticDefaultImports": true,
@@ -31,19 +33,23 @@
         "lib": [
             "ESNext",
             "dom"
-        ]
+        ],
+        "paths": {
+            "@/*": ["./*"],
+            "@/src/*": ["./src/*"]
+        },
+        "types": ["node", "jest"]
     },
     "exclude": [
+        "node_modules",
+        "dist",
         "logs",
         "databaseDumps",
         "README.md"
     ],
     "include": [
-        "config/*",
-        "files/**/*",
-        "prisma/*",
         "src/**/*",
-        ".eslintrc.js",
-        ".prettierrc"
+        "config/*",
+        "files/**/*"
     ]
 }

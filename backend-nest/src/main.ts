@@ -1,18 +1,21 @@
 import { NestFactory } from '@nestjs/core';
+import { type MicroserviceOptions } from '@nestjs/microservices';
 
 import cookieParser from 'cookie-parser';
 
 import { AppModule } from './app.module';
 import { AppService } from './app.service';
 
-import { generateCookieSecret, generateJWT_SecretCode } from './services/sign/sign.generateKeys';
+import { generateCookieSecret, generateJWT_SecretCode } from './common-entities/auth/utils/auth.generateKeys.util';
 
 import { HttpExceptionFilter } from './filters/http-exception/http-exception.filter';
 
 import { BigIntInterceptor } from './interceptors/big-int/big-int.interceptor';
 import { CacheInterceptor } from './interceptors/cache/cache.interceptor';
 
-async function bootstrap() {
+import { createRabbitMQConfigOptions, RabbitMQQueue, RabbitMQRoutingKey } from './common-entities/rabbitmq/rabbitmq.config.options';
+
+async function bootstrap () {
     process.env['JWT_SECRETCODE'] = generateJWT_SecretCode();
     process.env['COOKIE_SECRET'] = generateCookieSecret();
 
@@ -37,6 +40,11 @@ async function bootstrap() {
 
     app.useGlobalFilters(new HttpExceptionFilter(appService));
     app.useGlobalInterceptors(new BigIntInterceptor(), new CacheInterceptor());
+    
+    app.connectMicroservice<MicroserviceOptions>(createRabbitMQConfigOptions(RabbitMQQueue.EMAIL, RabbitMQRoutingKey.EMAIL));
+    // app.connectMicroservice<MicroserviceOptions>(createRabbitMQConfigOptions(RabbitMQQueue.IMAGE_PROCESSING, RabbitMQRoutingKey.IMAGE_PROCESSING));
+
+    await app.startAllMicroservices();
 
     const port: number = process.env['SERVER_API_PORT'] ? parseInt(process.env['SERVER_API_PORT'], 10) : 3000;
     const correctPort: number = isNaN(port) ? 3000 : port;

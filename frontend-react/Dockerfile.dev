@@ -1,0 +1,13 @@
+FROM node:24.12.0-alpine
+
+WORKDIR /app/frontend-react
+
+COPY --from=types_context /app/types /app/types
+
+COPY frontend-react/package*.json ./
+
+RUN npm install --install-links --loglevel=error
+
+COPY frontend-react ./
+
+EXPOSE 4000

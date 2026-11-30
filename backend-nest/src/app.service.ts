@@ -1,27 +1,30 @@
 import { LazyModuleLoader } from '@nestjs/core';
-import { DynamicModule, Injectable, Type } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import type { DynamicModule, Type } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
-import * as fs from 'fs';
-import path, { join } from 'path';
-import { EOL } from 'os';
+import fsPromises from 'node:fs/promises';
+import { join } from 'node:path';
+import { EOL } from 'node:os';
 
-import ms, { StringValue } from 'ms';
+import ms from 'ms';
+import type { StringValue } from 'ms';
 
 import { AdminPanelModule } from './modules/admin-panel.module';
 import { ClientModule } from './modules/client.module';
-import { ImageControlModule } from './modules/image-control.module';
-import { SignModule } from './modules/sign.module';
+import { ImageControlModule } from '@/src/common-entities/image-control/image-control.module';
+import { AuthModule } from '@/src/common-entities/auth/auth.module';
 
 import { AdminPanelService } from './services/admin-panel/admin-panel.service';
-import { ClientService } from './services/client/client.service';
+import { ClientService } from './common-entities/client/client.service';
 import { ImageControlService } from './services/image-control/image-control.service';
-import { SignService } from './services/sign/sign.service';
-import { JwtControlService } from './services/sign/jwt-control.service';
+import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
+import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
 import { WebSocketService } from './services/web-socket/web-socket.service';
 
-import { ICookieSerializeOptions } from '@photographer-project/types';
+import type { ICookieSerializeOptions } from '@photographer-project/types';
 
-const NODE_ENV: string = process.env['NODE_ENV'] as string; //
+const NODE_ENV: string = process.env['NODE_ENV'] as string;
 
 @Injectable()
 export class AppService {
@@ -29,7 +32,8 @@ export class AppService {
     public adminPanelImageOperationKeys: string[] = [ 'deleteImage', 'resizeImageThumbnail', 'changeImageDisplayTargetRename', 'changeImageData', 'setPhotographyTypeImageUnlink', 'setPhotographyTypeImageCopy' ];
     
     constructor (
-        private readonly _lazyModuleLoader: LazyModuleLoader
+        private readonly _lazyModuleLoader: LazyModuleLoader,
+        private readonly _configService: ConfigService
     ) { }
 
     public staticFilesDirPath: string = join(process.cwd(), '../frontend-angular', 'dist', 'frontend-angular', 'browser', 'assets');
@@ -40,18 +44,22 @@ export class AppService {
     public httpErrorLogFilePath: string = join(process.cwd(), 'logs', '_httpErrorServer.log');
     public webSocketLogFilePath: string = join(process.cwd(), 'logs', '_webSocketServer.log');
     public webSocketErrorLogFilePath: string = join(process.cwd(), 'logs', '_webSocketErrorServer.log');
+    public bullmqLogFilePath: string = join(process.cwd(), 'logs', '_bullmq.log');
+    public bullmqErrorLogFilePath: string = join(process.cwd(), 'logs', '_bullmqError.log');
+    public rabbitmqLogFilePath: string = join(process.cwd(), 'logs', '_rabbitmq.log');
+    public rabbitmqErrorLogFilePath: string = join(process.cwd(), 'logs', '_rabbitmqError.log');
 
     public cookieSerializeOptions: ICookieSerializeOptions = {
         httpOnly: true,
         maxAge: ms(process.env['COOKIE_MAXAGE_TIME'] as StringValue),
-        sameSite: 'strict', // 'strict', // NODE_ENV === 'production' ? 'strict' : 'none',
-        secure: NODE_ENV === 'production' ? true : false, // true,
+        sameSite: NODE_ENV === 'production' ? 'strict' : 'none',
+        secure: NODE_ENV === 'production' ? true : false,
         priority: 'high',
-        signed: true //
+        signed: true
     }
 
-    public clientOriginalImagesDir: string = path.join(process.cwd(), 'files', 'originalImages');
-    public clientCompressedImagesDir: string = path.join(process.cwd(), 'files', 'compressedImages');
+    public clientOriginalImagesDir: string = join(process.cwd(), 'files', 'originalImages');
+    public clientCompressedImagesDir: string = join(process.cwd(), 'files', 'compressedImages');
 
     public supportedImageFileTypes: string[] = [ 'image/jpg', 'image/jpeg', 'image/png' ]; // [ 'jpg', 'png', 'webp', 'avif', 'gif', 'svg', 'tiff' 
     
@@ -104,35 +112,33 @@ export class AppService {
         * @param error Write to error log.
         * @param logType Log type.
     */
-    public logLineAsync (logLine: string, error: boolean, logType: 'server' | 'http' | 'webSocket'): Promise<void> {
-        return new Promise<void>( ( resolve, reject ) => {
-            const logDT = new Date();
+    public async logLineAsync (logLine: string, error: boolean, logType: 'server' | 'http' | 'webSocket' | 'rabbitmq' | 'bullmq'): Promise<void> {
+        const logDate: Date = new Date();
 
-            const time: string = logDT.toLocaleDateString() + " " + logDT.toLocaleTimeString();
-            const fullLogLine: string = time + " " + logLine;
+        const time: string = logDate.toLocaleDateString() + ' ' + logDate.toLocaleTimeString();
+        const fullLogLine: string = time + " " + logLine.concat(`${ this._configService.getOrThrow<string>('SERVER_DOMAIN') } [${ this._configService.getOrThrow<string>('SERVER_API_PORT') }]  [${ logType.toUpperCase() }]`);
 
-            let logFilePath: string | null = null;
+        let logFilePath: string | null = null;
 
-            switch ( logType ) {
-                case 'server': { logFilePath = !error ? this.serverLogFilePath : this.serverErrorFilePath; break; }
-                case 'http': { logFilePath = !error ? this.httpLogFilePath : this.httpErrorLogFilePath; break; }
-                case 'webSocket': { logFilePath = !error ? this.webSocketLogFilePath : this.webSocketErrorLogFilePath; break; }
-            }
+        switch ( logType ) {
+            case 'server': { logFilePath = !error ? this.serverLogFilePath : this.serverErrorFilePath; break; }
+            case 'http': { logFilePath = !error ? this.httpLogFilePath : this.httpErrorLogFilePath; break; }
+            case 'webSocket': { logFilePath = !error ? this.webSocketLogFilePath : this.webSocketErrorLogFilePath; break; }
+            case 'rabbitmq': { logFilePath = !error ? this.rabbitmqLogFilePath : this.rabbitmqErrorLogFilePath; break; }
+            case 'bullmq': { logFilePath = !error ? this.bullmqLogFilePath : this.bullmqErrorLogFilePath; break; }
+        }
         
-            if ( !error ) console.info(fullLogLine);
-            else console.error(fullLogLine);
         
-            fs.open(logFilePath as string, 'a+', ( err, logFd ) => {
-                if ( err ) reject(err);
-                else fs.write(logFd, fullLogLine + EOL, err => {
-                    if ( err ) reject(err); 
-                    else fs.close(logFd, err =>{
-                        if ( err ) reject(err);
-                        else resolve();
-                    });
-                });
-            });
-        });
+        // eslint-disable-next-line no-console
+        if ( !error ) console.info(fullLogLine);
+        // eslint-disable-next-line no-console
+        else console.error(fullLogLine);
+
+        try {
+            await fsPromises.writeFile(logFilePath, fullLogLine + EOL, { flag: 'a' });
+        } catch {
+            throw new Error();
+        }
     }
 
     /**
@@ -146,11 +152,11 @@ export class AppService {
     public async getServiceRef ( module: typeof AdminPanelModule, service: typeof AdminPanelService ): Promise<AdminPanelService>
     public async getServiceRef ( module: typeof ClientModule, service: typeof ClientService ): Promise<ClientService>
     public async getServiceRef ( module: typeof ImageControlModule, service: typeof ImageControlService ): Promise<ImageControlService>
-    public async getServiceRef ( module: typeof SignModule, service: typeof SignService ): Promise<SignService>
-    public async getServiceRef ( module: typeof SignModule, service: typeof JwtControlService ): Promise<JwtControlService>
-    public async getServiceRef ( module: DynamicModule | Type<unknown> | typeof WebSocketService, service: string | symbol | Type<any> ): Promise<AdminPanelService | ClientService | ImageControlService | SignService | JwtControlService | WebSocketService> {
+    public async getServiceRef ( module: typeof AuthModule, service: typeof AuthModule ): Promise<AuthService>
+    public async getServiceRef ( module: typeof AuthModule, service: typeof JwtControlService ): Promise<JwtControlService>
+    public async getServiceRef ( module: DynamicModule | Type<unknown> | typeof WebSocketService, service: string | symbol | Type<any> ): Promise<AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService | WebSocketService> {
         const moduleRef = await this._lazyModuleLoader.load(() => module);
-        const serviceRef: AdminPanelService | ClientService | ImageControlService | SignService | JwtControlService = moduleRef.get(service);
+        const serviceRef: AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService = moduleRef.get(service);
 
         return serviceRef;
     }

@@ -5,17 +5,18 @@ import { Client_order_status, Image_display_type, Image_photography_type, Prisma
 import { DefaultArgs } from '@prisma/client/runtime/library';
 
 import fsPromises from 'fs/promises';
+import { type ReadStream } from 'fs';
 import path from 'path';
 
-import { ImageControlModule } from '../../modules/image-control.module';
+import { ImageControlModule } from '../../common-entities/image-control/image-control.module';
 import { SignModule } from '../../modules/sign.module';
 import { ClientModule } from '../../modules/client.module';
 
-import { PrismaService } from '../../../prisma/prisma.service';
+import { PrismaService } from '../../common-entities/prisma/prisma.service';
 import { AppService } from '../../app.service';
 import { SignService } from '../sign/sign.service';
 import { ImageControlService } from '../image-control/image-control.service';
-import { ClientService } from '../client/client.service';
+import { ClientService } from '../../common-entities/client/client.service';
 
 import { IAdminPanelRequestBody, IClientOrdersData, IClientOrdersInfoDataArr, IFullCompressedImageData, IOrdersClientsData, IPreviousActiveImageOperations, IRequest, IRequestBody} from '@photographer-project/types';
 import { IImageMeta } from '@photographer-project/types';
@@ -76,7 +77,7 @@ export class AdminPanelService {
         * 
         * @returns Image thumbnail buffer.
     */
-    public async getImageThumbnail (request: IRequest, originalName: string): Promise<Buffer> {
+    public async getImageThumbnail (request: IRequest, originalName: string): Promise<ReadStream> {
         // const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
         // return imageControlServiceRef.createImageThumbnail(request, originalName);
 
@@ -85,11 +86,12 @@ export class AdminPanelService {
 
             try {
                 const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
-                const imageBuffer: Buffer<ArrayBufferLike> = await imageControlServiceRef.createImageThumbnail(request, originalName);
+                // const imageBuffer: Buffer<ArrayBufferLike> = await imageControlServiceRef.createImageThumbnail(request, originalName);
 
                 this.previousActiveImageOperations.getThumbnail = false; /////////////////////////////////// NEW ///////////////////////////////////// this.previousGetImageThumbnailProcessIsActive = false;
 
-                return imageBuffer;
+                // return imageBuffer;
+                return imageControlServiceRef.getImageThumbnail(request, originalName);
             } catch ( err: any ) { /////////////////////////////////// NEW /////////////////////////////////////
                 this.previousActiveImageOperations.getThumbnail = false; /////////////////////////////////// NEW ///////////////////////////////////// this.previousGetImageThumbnailProcessIsActive = false;
 
@@ -110,6 +112,7 @@ export class AdminPanelService {
         const signServiceRef: SignService = await this._appService.getServiceRef(SignModule, SignService);
         const { id: activeAdminId, login: activeAdminLogin } = await signServiceRef.getActiveClient(request) as IJWTPayload;
 
+        /*
         let imageMeta: IImageMeta | null = null;
 
         try {
@@ -119,12 +122,15 @@ export class AdminPanelService {
         } catch {
             throw new BadRequestException(`${ request.url } "UploadImage - not valid image meta, login --- ${ activeAdminLogin as string }"`);
         }
+        */
 
-        const newOriginalImagePath: string = path.join(this._appService.clientOriginalImagesDir, imageMeta?.name as string);
+        const imageMeta: IImageMeta = requestBody.client!.parsedUploadImageMeta;
+
+        const newOriginalImagePath: string = path.join(this._appService.clientOriginalImagesDir, imageMeta.name as string);
         const validateRequestResult: 'PREVIOUSUPLOADIMAGEPROCESSISACTIVE' | 'NOTSUPPORTEDFORMAT' | 'PENDING' | 'FILEEXISTS' | 'MAXCOUNT' | 'MAXSIZE' | 'MAXNAMELENGTH' | null = await this._validateUploadImageRequest(
             newOriginalImagePath, 
             this._appService.clientOriginalImagesDir,
-            imageMeta as IImageMeta
+            imageMeta
         );
 
         if ( validateRequestResult !== null ) return validateRequestResult;

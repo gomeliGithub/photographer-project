@@ -2,8 +2,9 @@ import type { Request } from "express";
 
 import type { Client_order_type, Image_display_type, Image_photography_type } from "@prisma/client";
 
-import type { IClientSignData, IJWTPayload } from "./sign";
+import type { IClientAuthData, IJWTPayload } from "./auth";
 import type { IClientOrderWithoutRelationFields, ICompressedImageWithoutRelationFields } from "./models";
+import { IImageMeta } from "./web-socket";
 
 export type Image_photography_types = "individual" | "children" | "wedding" | "family";
 export type Image_display_types = "horizontal" | "vertical";
@@ -22,6 +23,7 @@ export interface ICookieSerializeOptions {
 }
 
 export interface IRequest extends Request {
+    body: IRequestBody | null;
     session: null;
     activeClientData?: IJWTPayload;
     validatedRequest?: boolean;
@@ -31,8 +33,8 @@ export interface IRequestBody {
     id?: number;
     clientType?: 'admin' | 'member';
     clientLogin?: string;
-    sign?: {
-        clientData?: IClientSignData;
+    auth?: {
+        clientData?: IClientAuthData;
         newLocale?: string;
     },
     client?: IClientRequestBody,
@@ -66,6 +68,7 @@ export interface IAdminPanelRequestBody {
 export interface IClientRequestBody {
     _id: number;
     uploadImageMeta: string;
+    parsedUploadImageMeta: IImageMeta;
     imagePhotographyType: Image_photography_type;
     imageDisplayType: Image_display_type;
     imageDescription?: string;
@@ -107,7 +110,7 @@ export interface IGalleryFullCompressedImagesData {
 }
 
 export interface ICompressImageData {
-    inputImagePath: string;
+    originalImagePath: string;
     outputDirPath: string;
     originalImageSize: number;
     imageAdditionalData: IImageAdditionalData;
@@ -136,7 +139,7 @@ export interface IOrdersClientsData {
     additionalOrdersClientsExists: boolean;
 }
 
-export interface IClientOrdersInfoDataArr {
+export interface IClientOrdersInfoData {
     login: string;
     ordersCount: number;
 }

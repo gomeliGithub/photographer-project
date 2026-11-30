@@ -1,0 +1,14 @@
+FROM node:24.12.0-alpine
+
+WORKDIR /app/types
+
+COPY types/package*.json ./
+
+RUN npm ci --loglevel=error
+
+COPY types/schema.prisma ./
+RUN npx prisma generate --schema=./schema.prisma
+
+COPY types ./
+
+RUN npm run build

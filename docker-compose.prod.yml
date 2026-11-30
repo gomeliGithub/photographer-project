@@ -1,0 +1,76 @@
+services:
+    db:
+        image: mysql:8.0
+        container_name: mysql_prod
+        restart: unless-stopped
+        env_file:
+            - ./backend-nest/config/.env.development
+        entrypoint: >
+            sh -c "
+                export MYSQL_DATABASE=$$DATABASE_NAME;
+                export MYSQL_ROOT_PASSWORD=$$DATABASE_PASSWORD;
+                exec docker-entrypoint.sh mysqld --lower-case-table-names=1
+            "
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysql_prod_data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h localhost -u $$DATABASE_USER -p$$DATABASE_PASSWORD"]
+            interval: 10s
+            timeout: 5s
+            retries: 5 
+            start_period: 5s
+
+    types:
+        build: 
+            context: .
+            dockerfile: types/Dockerfile.prod
+        container_name: types_prod
+        image: project-types-image
+        depends_on:
+            db:
+                condition: service_healthy
+
+    backend:
+        build:
+            context: .
+            dockerfile: backend-nest/Dockerfile.prod
+            additional_contexts:
+                types_context: "service:types"
+        container_name: nest_backend_prod
+        restart: unless-stopped
+        ports:
+            - "3000:3000"
+        env_file:
+            - ./backend-nest/config/.env.production
+        networks:
+            - photographer_project_network
+        depends_on:
+            - types
+        command: sh -c "npx prisma db push && npm run start:prod"
+
+    frontend:
+        build:
+            context: .
+            dockerfile: frontend-react/Dockerfile.prod
+            additional_contexts:
+                types_context: "service:types"
+        container_name: next_frontend_prod
+        restart: unless-stopped
+        ports:
+            - "80:4000"
+        env_file:
+            - ./frontend-react/.env.production
+        networks:
+            - photographer_project_network
+        depends_on:
+            - backend
+        command: sh -c "npm run start"
+
+volumes:
+    mysql_prod_data:
+
+networks:
+  photographer_project_network:
+    driver: bridge

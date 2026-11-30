@@ -1,32 +1,36 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 
 import Importer from 'mysql-import';
 
-import fsPromises from 'fs/promises';
-import path from 'path';
+import fsPromises from 'node:fs/promises';
+import { join } from 'node:path';
 
-import * as bcrypt from 'bcrypt';
+import { hash } from 'bcrypt';
 
-import { PrismaModule } from './modules/prisma.module';
-import { PrismaService } from '../prisma/prisma.service';
+import { RabbitMQModule } from '@/src/common-entities/rabbitmq/rabbitmq.module';
+// import { RedisModule } from '@/src/common-entities/redis/redis.module';
+
+import { PrismaModule } from '@/src/common-entities/prisma/prisma.module';
+import { PrismaService } from '@/src/common-entities/prisma/prisma.service';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
-import { SignModule } from './modules/sign.module';
-import { ClientModule } from './modules/client.module';
-import { ImageControlModule } from './modules/image-control.module';
+import { AuthModule } from '@/src/common-entities/auth/auth.module';
+import { ClientModule } from '@/src/common-entities/client/client.module';
+import { ImageControlModule } from '@/src/common-entities/image-control/image-control.module';
 import { AdminPanelModule } from './modules/admin-panel.module';
 
-import { ImageControlService } from './services/image-control/image-control.service';
+import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
 import { WebSocketService } from './services/web-socket/web-socket.service';
 import { MailService } from './services/mail/mail.service';
 import { ValidateClientRequestsService } from './services/validate-client-requests/validate-client-requests.service';
 
-import { IAdminWithoutRelationFields } from '@photographer-project/types';
+import type { IAdminWithoutRelationFields } from '@photographer-project/types';
 
 const NODE_ENV: string = process.env['NODE_ENV'] as string;
 
@@ -36,10 +40,22 @@ const NODE_ENV: string = process.env['NODE_ENV'] as string;
             envFilePath: NODE_ENV === 'production' ? 'config/.env.production' : 'config/.env.development',
             isGlobal: true
         }),
+        RabbitMQModule,
+        BullModule.forRootAsync({
+            imports: [ ConfigModule ],
+            useFactory: async (configService: ConfigService) => ({
+                connection: {
+                    host: configService.getOrThrow('REDIS_HOST'),
+                    port: configService.getOrThrow('REDIS_PORT')
+                }
+            }),
+            inject: [ ConfigService ]
+        }),
+        // RedisModule,
         ScheduleModule.forRoot(),
         EventEmitterModule.forRoot(),
         PrismaModule,
-        SignModule,
+        AuthModule,
         ClientModule,
         ImageControlModule,
         AdminPanelModule
@@ -56,8 +72,8 @@ export class AppModule {
     ) {
         ( async () => { 
             const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
-            const logsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(path.join(process.cwd(), 'logs'));
-            if ( !logsFolderIsExists ) await fsPromises.mkdir(path.join(process.cwd(), 'logs'));
+            const logsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(join(process.cwd(), 'logs'));
+            if ( !logsFolderIsExists ) await fsPromises.mkdir(join(process.cwd(), 'logs'));
 
             await this._importDatabaseFromDump();
         } )();
@@ -68,16 +84,16 @@ export class AppModule {
     */
     private async _importDatabaseFromDump (): Promise<void> {
         const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
-        const databaseDumpsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(path.join(process.cwd(), 'databaseDumps'));
-        if ( !databaseDumpsFolderIsExists ) await fsPromises.mkdir(path.join(process.cwd(), 'databaseDumps'));
+        const databaseDumpsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(join(process.cwd(), 'databaseDumps'));
+        if ( !databaseDumpsFolderIsExists ) await fsPromises.mkdir(join(process.cwd(), 'databaseDumps'));
 
-        const databaseDumps: string[] = await fsPromises.readdir(path.join(process.cwd(), 'databaseDumps'), { encoding: 'utf-8', recursive: true });
+        const databaseDumps: string[] = await fsPromises.readdir(join(process.cwd(), 'databaseDumps'), { encoding: 'utf-8', recursive: true });
         
         if ( databaseDumps.length !== 0 ) {
             const dumpsDate: Date[] = databaseDumps.map(data => new Date(parseInt(data.replace('dump_', '').replace('.sql', ''), 10))).sort((a, b) => b.getTime() - a.getTime());
             const lastDumpDate: Date = dumpsDate[0];
 
-            const dumpFilePath: string = path.join(process.cwd(), 'databaseDumps', `dump_${ lastDumpDate.getTime() }.sql`);
+            const dumpFilePath: string = join(process.cwd(), 'databaseDumps', `dump_${ lastDumpDate.getTime() }.sql`);
 
             let membersCount: number = 0;
             let compressedImagesCount: number = 0;
@@ -133,7 +149,7 @@ export class AppModule {
     private async _createOrUpdateMainAdmin (): Promise<void> {
         const existingAdmin: IAdminWithoutRelationFields | null = await this._prisma.admin.findUnique({ where: { id: 1 } });
 
-        const newPasswordHash: string = await bcrypt.hash('12345Admin', parseInt(process.env['CLIENT_PASSWORD_BCRYPT_SALTROUNDS'] as string, 10));
+        const newPasswordHash: string = await hash('12345Admin', parseInt(process.env['CLIENT_PASSWORD_BCRYPT_SALTROUNDS'] as string, 10));
 
         if ( existingAdmin === null ) await this._prisma.admin.create({ 
                 data: {

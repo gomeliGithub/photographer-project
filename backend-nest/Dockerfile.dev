@@ -1,0 +1,16 @@
+FROM node:24.12.0-alpine
+
+WORKDIR /app/backend-nest
+
+COPY --from=types_context /app/types /app/types
+
+COPY backend-nest/package*.json ./
+COPY backend-nest/prisma ./prisma/
+
+RUN npm install --install-links --loglevel=error
+
+RUN npx prisma generate
+
+COPY backend-nest ./
+
+EXPOSE 3000

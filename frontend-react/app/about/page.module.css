@@ -1,0 +1,23 @@
+@media (min-width: 768px) {
+    .aboutImage {
+        max-width: 60%;
+    }
+}
+
+@media (min-width: 992px) {
+    .aboutImage {
+        max-width: 60%;
+    }
+}
+
+@media (min-width: 1200px) {
+    .aboutImage {
+        max-width: 65%;
+    }
+}
+
+@media (min-width: 1400px) {
+    .aboutImage {
+        max-width: 70%;
+    }
+}

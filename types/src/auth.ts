@@ -1,0 +1,26 @@
+import type { Client_type } from "@prisma/client";
+
+export interface IClientAuthData {
+    login: string;
+    password: string;
+    fullName: string;
+    email?: string;
+}
+
+export interface I__secure_fgpData {
+    __secure_fgp: string;
+    __secure_fgpHash: string;
+}
+
+export interface IJWTPayload {
+    id: number | null;
+    login: string | null;
+    type: Client_type | null;
+    fullName: string | null;
+    email: string | null;
+    locale: string | null;
+    signUpDate: Date | null,
+    __secure_fgpHash?: string;
+    iat?: number;
+    exp?: number;
+}

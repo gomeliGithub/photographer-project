@@ -1,0 +1,177 @@
+services:
+    rabbitmq1:
+        image: rabbitmq:3.13-management
+        container_name: rabbitmq1_dev
+        hostname: rabbitmq1_dev
+        restart: unless-stopped
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+        env_file:
+            - ./backend-nest/.env.development
+        volumes:
+            - rabbitmq1_dev_data:/var/lib/rabbitmq
+            - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+        networks:
+            - photographer_project_network
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+    rabbitmq2:
+        image: rabbitmq:3.13-management
+        container_name: rabbitmq2_dev
+        hostname: rabbitmq2_dev
+        restart: unless-stopped
+        ports:
+            - "5673:5672"
+            - "15673:15672"
+        env_file:
+            - ./backend-nest/.env.development
+        volumes:
+            - rabbitmq2_dev_data:/var/lib/rabbitmq
+            - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+        networks:
+            - photographer_project_network
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        depends_on:
+            rabbitmq1:
+                condition: service_healthy
+
+    rabbitmq3:
+        image: rabbitmq:3.13-management
+        container_name: rabbitmq3_dev
+        hostname: rabbitmq3_dev
+        restart: unless-stopped
+        ports:
+            - "5674:5672"
+            - "15674:15672"
+        env_file:
+            - ./backend-nest/.env.development
+        volumes:
+            - rabbitmq3_dev_data:/var/lib/rabbitmq
+            - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+        networks:
+            - photographer_project_network
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        depends_on:
+            rabbitmq2:
+                condition: service_healthy
+    
+    redis:
+        image: redis:7-alpine
+        ports:
+            - '6379:6379'
+        volumes:
+            - redis_dev_data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 3s
+            retries: 5
+        command: redis-server --appendonly yes --maxmemory-policy noeviction
+
+    db:
+        image: mysql:8.0
+        container_name: mysql_dev
+        restart: always
+        env_file:
+            - ./backend-nest/config/.env.development
+        entrypoint: >
+            sh -c "
+                export MYSQL_DATABASE=$$DATABASE_NAME;
+                export MYSQL_ROOT_PASSWORD=$$DATABASE_PASSWORD;
+                exec docker-entrypoint.sh mysqld --lower-case-table-names=1
+            "
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysql_dev_data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h localhost -u $$DATABASE_USER -p$$DATABASE_PASSWORD"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 5s
+
+    types:
+        build: 
+            context: .
+            dockerfile: types/Dockerfile.dev
+        container_name: types_dev
+        image: project-types-image
+        depends_on:
+            db:
+                condition: service_healthy
+    
+    backend:
+        build:
+            context: .
+            dockerfile: backend-nest/Dockerfile.dev
+            additional_contexts:
+                types_context: "service:types"
+        container_name: nest_backend_dev
+        restart: always
+        ports:
+            - "3000:3000"
+        volumes:
+            - ./backend-nest:/app/backend-nest
+            - /app/backend-nest/node_modules
+        env_file:
+            - ./backend-nest/config/.env.development
+        networks:
+            - photographer_project_network
+        depends_on:
+            - types
+            - rabbitmq1:
+                condition: service_healthy
+            - rabbitmq2:
+                condition: service_healthy
+            - rabbitmq3:
+                condition: service_healthy
+            - redis:
+                condition: service_healthy
+        command: sh -c "npx prisma generate && npm run start:dev"
+    
+    frontend:
+        build:
+            context: .
+            dockerfile: frontend-react/Dockerfile.dev
+            additional_contexts:
+                types_context: "service:types"
+        container_name: next_frontend_dev
+        restart: always
+        ports:
+            - "4000:4000"
+        volumes:
+            - ./frontend-react:/app/frontend-react
+            - /app/frontend-react/node_modules
+            - /app/frontend-react/.next
+        env_file:
+            - ./frontend-react/.env.development
+        networks:
+            - photographer_project_network
+        depends_on:
+            - backend
+        command: sh -c "npm run dev"
+
+volumes:
+    mysql_dev_data:
+    rabbitmq1_dev_data:
+    rabbitmq2_dev_data:
+    rabbitmq3_dev_data:
+    redis_dev_data:
+
+networks:
+  photographer_project_network:
+    driver: bridge

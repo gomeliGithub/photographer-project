@@ -1,0 +1,51 @@
+FROM node:24.12.0-alpine AS builder
+WORKDIR /app
+COPY backend-nest/package*.json ./backend-nest/
+COPY types/package*.json ./types/
+COPY backend-nest ./backend-nest
+
+WORKDIR /app/types
+RUN npm ci --loglevel=error
+RUN cp ../backend-nest/prisma/schema.prisma ./schema.prisma && npx prisma generate --schema=./schema.prisma
+COPY types .
+RUN npm run build
+
+WORKDIR /app/backend-nest
+RUN npm ci --loglevel=error
+RUN npx prisma generate
+RUN npm run build
+
+FROM node:24.12.0-alpine AS runner
+WORKDIR /app/backend-nest
+
+ENV NODE_ENV=production
+
+COPY backend-nest/package*.json ./
+
+RUN npm ci --omit=dev --loglevel=error
+
+COPY --from=builder /backend-nest/dist ./dist
+COPY --from=builder /backend-nest/prisma ./prisma
+
+EXPOSE 3000
+
+
+
+
+# COPY package*.json ./
+# RUN npm ci
+
+# COPY . .
+# RUN npm run build
+
+# FROM node:24.12.0-alpine
+# WORKDIR /app
+
+# COPY package*.json ./
+# RUN npm ci --only=production
+
+# COPY --from=builder /app/dist ./dist
+
+# EXPOSE 3000
+
+# CMD ["node", "dist/main"]

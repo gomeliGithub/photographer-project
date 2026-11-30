@@ -1,0 +1,98 @@
+@media screen and (max-width: 768px), 
+    only screen and (width: 393px) and (height: 852px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 430px) and (height: 932px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 390px) and (height: 844px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 428px) and (height: 926px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 375px) and (height: 812px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 414px) and (height: 896px) and (-webkit-device-pixel-ratio: 2),
+    only screen and (width: 414px) and (height: 896px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 375px) and (height: 667px) and (-webkit-device-pixel-ratio: 2) {
+    :global(#orderButton) {
+        --bs-btn-padding-x: 0.75rem;
+        --bs-btn-padding-y: 0.375rem;
+        --bs-btn-font-size: 1rem;
+        --bs-btn-border-radius: var(--bs-border-radius);
+    }
+
+    .alertOverride {
+        transform: scale(.85);
+    }
+}
+
+@media screen and (max-width: 576px), 
+    only screen and (width: 393px) and (height: 852px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 430px) and (height: 932px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 390px) and (height: 844px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 428px) and (height: 926px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 375px) and (height: 812px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 414px) and (height: 896px) and (-webkit-device-pixel-ratio: 2),
+    only screen and (width: 414px) and (height: 896px) and (-webkit-device-pixel-ratio: 3),
+    only screen and (width: 375px) and (height: 667px) and (-webkit-device-pixel-ratio: 2) {
+    :global(#pricesContainer) {
+        overflow-x: hidden !important;
+    }
+
+    .navPillsOverride {
+        overflow-x: scroll !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .navItemOverride {
+        flex-shrink: 0 !important;
+    }
+
+    :global(#pricesContainer) > .tabContentOverride, .tapPaneTitleContainer {
+        margin-top: 0 !important;
+    }
+
+    :global(.tab-pane.active).multiplePackagesBlock {
+        flex-direction: column !important;
+    }
+
+    .vrOverride {
+        display: none !important;
+    }
+
+    :global(#orderButton) {
+        margin-top: 0 !important;
+    }
+}
+
+:global(.tab-pane.active).multiplePackagesBlock {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+}
+
+@media screen and (max-width: 677px) {
+    :global(#pricesContainer) {
+        height: 70%;
+        width: 95% !important;
+    }
+
+    :global(#orderButtonContainer) {
+        height: 10%;
+        margin-top: 0 !important;
+    }
+
+    :global(#pricesContainer) > .tabContentOverride {
+        width: 100%;
+    }
+
+    :global(#pricesContainer) .tabPaneOverride {
+        height: 75% !important;
+        width: 100% !important;
+        overflow-y: scroll !important;
+    }
+}
+
+:global(#pricesContainer) > .tabContentOverride {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+:global(#pricesContainer) .tabPaneOverride {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+}

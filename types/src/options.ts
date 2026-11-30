@@ -1,7 +1,7 @@
 import type { Client_order_status, Image_display_type, Image_photography_type, Prisma } from "@prisma/client";
 import type { DefaultArgs } from "@prisma/client/runtime/library";
 
-import { IJWTPayload } from "./sign";
+import { IJWTPayload } from "./auth";
 
 export interface IClientGetOptions {
     selectFields?: Prisma.MemberSelect<DefaultArgs>;
@@ -36,7 +36,7 @@ export interface IDownloadOriginalImageOptions {
 }
 
 export interface ICompressedImageGetOptions {
-    clientData?: IJWTPayload;
+    adminData?: IJWTPayload;
     find?: {
         imageTitles?: string[];
         selectFields?: Prisma.CompressedImageSelect<DefaultArgs>;
