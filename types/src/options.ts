@@ -95,6 +95,11 @@ export interface IGetFullCompressedImagesListRequestOptions {
     displayTypes?: string
 }
 
+export interface IParsedGetFullCIListReqOptions extends Omit<IGetFullCompressedImagesDataOptions, 'photographyTypes' | 'displayTypes'> {
+    photographyTypes?: string | string[];
+    displayTypes?: string | string[];
+}
+
 export interface IGetClientOrdersRequestOptions {
     memberLogin?: string,
     fromDate?: string,
@@ -103,6 +108,8 @@ export interface IGetClientOrdersRequestOptions {
     ordersLimit?: string,
     existsCount?: string
 }
+
+export interface IParsedGetClientOrdersReqOptions extends Pick<IGetClientOrdersOptions, 'status' | 'ordersLimit' | 'existsCount'> { }
 
 export enum SortBy_Types {
     originalName = 'originalName',

@@ -1,35 +1,29 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
 import type { ArgumentMetadata } from '@nestjs/common';
 
-import { AuthModule } from '@/src/common-entities/auth/auth.module';
-
 import { AppService } from '@/src/app.service';
-import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
 
-import type { IImageMeta, IRequest, IRequestBody } from '@photographer-project/types';
+import type { IImageMeta, IRequestBody } from '@photographer-project/types';
 
 @Injectable()
 export class ImageMetaValidatePipe implements PipeTransform {
     constructor (private readonly _appService: AppService) {}
 
-    async transform (req: IRequest, metadata: ArgumentMetadata) {
-        if ( metadata.type === 'custom' ) {
-            const signServiceRef: AuthService = await this._appService.getServiceRef(AuthModule, AuthService);
-            const { login: activeAdminLogin } = await signServiceRef.getActiveClient(req);
-
+    transform (requestBody: IRequestBody | undefined, metadata: ArgumentMetadata): IRequestBody {
+        if ( metadata.type === 'body' ) {
             let imageMeta: IImageMeta | null = null;
 
             try {
-                imageMeta = JSON.parse(req.body?.client?.uploadImageMeta as string);
+                imageMeta = JSON.parse(requestBody?.client?.uploadImageMeta as string);
             
                 if ( Object.keys(imageMeta as IImageMeta).some(key => key in [ 'name', 'size', 'type' ]) ) throw new Error('Required keys are missing');
 
-                ( req.body as IRequestBody ).client!.parsedUploadImageMeta = imageMeta!;
+                requestBody!.client!.parsedUploadImageMeta = imageMeta!;
             } catch {
-                throw new BadRequestException(`"ImageTypeValidatePipe - not valid image meta, login --- ${ activeAdminLogin as string }"`);
+                throw new BadRequestException('ImageTypeValidatePipe - not valid image meta');
             }
         }
 
-        return req;
+        return requestBody!;
     }
 }
