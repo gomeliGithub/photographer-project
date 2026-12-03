@@ -27,7 +27,7 @@ backend-nest/dist/
 
 # dotenv environment variable files and credentials
 backend-nest/config/
-backend-nest/prisma/.env
+backend-nest/src/common-entities/admin-panel/config/
 
 # Logs
 backend-nest/logs
