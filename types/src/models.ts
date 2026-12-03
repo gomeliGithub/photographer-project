@@ -6,7 +6,7 @@ export interface IAdminWithoutRelationFields extends Admin { }
 export interface IMember extends Member, Prisma.MemberGetPayload<{ include: { clientOrders: true } }> { }
 export interface IMemberWithClientOrdersCount extends Member {
     clientOrders?: IClientOrder[],
-    _count: {
+    _count?: {
         clientOrders: number;
     };
 }
@@ -24,4 +24,4 @@ export interface IDiscount extends Discount { }
 
 export interface IJWT extends JWT { }
 
-export type TClientData = IMember | IMemberWithoutRelationFields | IAdmin | IAdminWithoutRelationFields | IMember[] | IMemberWithoutRelationFields[] | IAdmin[] | IAdminWithoutRelationFields[];
+export type TClientData = IMember | IMemberWithoutRelationFields | IMemberWithClientOrdersCount | IAdmin | IAdminWithoutRelationFields | IMember[] | IMemberWithoutRelationFields[] | IMemberWithClientOrdersCount[] | IAdmin[] | IAdminWithoutRelationFields[];

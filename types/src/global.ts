@@ -26,7 +26,6 @@ export interface IRequest extends Request {
     body: IRequestBody | null;
     session: null;
     activeClientData?: IJWTPayload;
-    validatedRequest?: boolean;
 }
 
 export interface IRequestBody {
@@ -167,15 +166,4 @@ export interface IIntersectionObserverInit {
     scrollMargin?: string;
     threshold?: number | number[];
     trackVisibility?: boolean;
-}
-
-export interface IPreviousActiveImageOperations { /////////////////////////////// NEW //////////////////////////////////////
-    upload: boolean;
-    changeData: boolean;
-    delete: boolean;
-    changeDisplayTarget: boolean;
-    setPhotographyType: boolean;
-    getFullCompressedList: boolean;
-    getThumbnail: boolean;
-    changePhotographyTypeDescription: boolean;
 }

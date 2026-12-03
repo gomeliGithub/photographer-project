@@ -16,7 +16,7 @@ import { PrismaService } from '@/src/common-entities/prisma/prisma.service';
 import { AppService } from '@/src/app.service';
 
 import { 
-    ICompressImageData, IImageCompressionJobData, IRequest, ICompressedImageGetOptions, 
+    ICompressImageData, IImageCompressionJobData, ICompressedImageGetOptions, 
     IClientGetCompressedImagesOptions, ICompressedImageWithoutRelationFields 
 } from '@photographer-project/types';
 
@@ -249,19 +249,36 @@ export class ImageControlService {
         * 
         * @param   adminId Current active admin id.
         * @param   imageName Compressed image name for searching.
-        * @param   originalImageName Original image name for searching.
+        * @param   [originalImageName] Original image name for searching.
         * 
         * @returns Logical result of find.
     */
-    public async findSameAdminCompressedImage (adminId: number, imageName: string | null, originalImageName?: string): Promise<boolean> {
-        const existingCompressedImage = await this._prisma.compressedImage.findFirst({
+    public findSameAdminCompressedImage (adminId: number, imageName: string | null, originalImageName?: string): Promise<boolean>
+    /**
+        * Find compressed image by name among already downloaded compressed images.
+        * 
+        * @param   adminId Current active admin id.
+        * @param   imageName Compressed image name for searching.
+        * @param   originalImageName Original image name for searching.
+        * @param   returnInstanceData Set `true` for return compressed image instance data.
+        * 
+        * @returns Compressed image instance data.
+    */
+    public findSameAdminCompressedImage (adminId: number, imageName: string | null, originalImageName: string, returnInstanceData: true):
+    Promise<ICompressedImageWithoutRelationFields>
+    public async findSameAdminCompressedImage (adminId: number, imageName: string | null, originalImageName?: string, returnInstanceData?: boolean): 
+        Promise<boolean | ICompressedImageWithoutRelationFields> 
+    {
+        const existingCompressedImage: ICompressedImageWithoutRelationFields | null = await this._prisma.compressedImage.findFirst({
             where: {
                 adminId,
                 ...( imageName !== null ? { name: imageName } : { originalName: originalImageName } )
             },
-            select: { name: true }
-        });
+            select: { dirPath: true, name: true, photographyType: true, displayedOnGalleryPage: true }
+        }) as ICompressedImageWithoutRelationFields | null;
         if ( !existingCompressedImage ) throw new ConflictException('FindSameAdminCompressedImage - compressed image does not exists');
+
+        if ( returnInstanceData !== undefined && returnInstanceData ) return existingCompressedImage;
 
         return true;
     }
@@ -269,13 +286,13 @@ export class ImageControlService {
     /**
         * Delete image from database and file system.
         * 
-        * @param   req Currently request object.
+        * @param   activeAdminDataId Admin id from currently request object.
         * @param   imagePath Original image path for delete.
         * 
         * @returns Logical result of delete.
     */
-    public async deleteImage (req: IRequest, imagePath: string): Promise<boolean> {
-        const activeClientId: number = req.activeClientData?.id as number;
+    public async deleteImage (activeAdminDataId: number, imagePath: string): Promise<boolean> {
+        const activeClientId: number = activeAdminDataId;
         const compressedImageData: ICompressedImageWithoutRelationFields | null = await this._prisma.compressedImage.findFirst({
             where: { 
                 originalName: basename(imagePath),

@@ -35,10 +35,10 @@ export class ClientController {
 
     @Get('/downloadOriginalImage/:compressedImageName')
     @ClientTypes('admin', 'member')
-    public async downloadOriginalImage (@Req() req: IRequest, @Param('compressedImageName', ImageDataParamPipe) compressedImageName: string, 
+    public async downloadOriginalImage (@Param('compressedImageName', ImageDataParamPipe) compressedImageName: string, 
         @Res({ passthrough: true }) res: Response
     ): Promise<StreamableFile> {
-        const imageReadStream: ReadStream = await this._clientService.downloadOriginalImage(req, res, { compressedImageName });
+        const imageReadStream: ReadStream = await this._clientService.downloadOriginalImage(res, { compressedImageName });
         return new StreamableFile(imageReadStream);
     }
 
@@ -55,7 +55,7 @@ export class ClientController {
 
     @Post('/createOrder')
     @UsePipes(ClientOrderPipe)
-    public async createOrder (@Req() req: IRequest, @Body() requestBody: IRequestBody, @Res({ passthrough: true }) res: Response, @Cookies('locale') clientLocale: string): Promise<void> {
-        return this._clientService.createOrder(req, requestBody, res, clientLocale);
+    public async createOrder (@Req() req: IRequest, @Body() requestBody: IRequestBody, @Res({ passthrough: true }) res: Response, @Cookies('locale') clientLocale: string, @Cookies('__secure_fgp') __secure_fgp: string): Promise<void> {
+        return this._clientService.createOrder(req.activeClientData, requestBody.client!, res, clientLocale, __secure_fgp);
     }
 }

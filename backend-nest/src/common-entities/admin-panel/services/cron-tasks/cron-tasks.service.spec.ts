@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SeoManagementService } from './cron-tasks.service';
+import {CronTasksService } from './cron-tasks.service';
 
-describe('SeoManagementService', () => {
-    let service: SeoManagementService;
+describe('CronTasksService', () => {
+    let service: CronTasksService;
 
     beforeEach(async () => {
         const module: TestingModule = await Test.createTestingModule({
-            providers: [SeoManagementService],
+            providers: [CronTasksService],
         }).compile();
 
-        service = module.get<SeoManagementService>(SeoManagementService);
+        service = module.get<CronTasksService>(CronTasksService);
     });
 
     it('should be defined', () => {

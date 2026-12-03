@@ -19,7 +19,7 @@ import { PrismaService } from '@/src/common-entities/prisma/prisma.service';
 import { AppService } from '@/src/app.service';
 import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
 import { MailService } from '@/src/services/mail/mail.service';
-import { AdminPanelService } from '@/src/common-entities/admin-panel/admin-panel.service';
+import { AdminPanelService } from '@/src/common-entities/admin-panel/services/admin-panel/admin-panel.service';
 import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
 import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
 
@@ -27,10 +27,11 @@ import { RabbitMQRoutingKey } from '@/src/common-entities/rabbitmq/rabbitmq.conf
 
 import type { 
     IClientOrdersInfoData, ICookieSerializeOptions, IDownloadingOriginalImageData, IEmailMessagePayload, 
-    IGalleryCompressedImagesData, IRequest, IRequestBody, IClientGetOptions, IDownloadOriginalImageOptions, IGetClientOrdersOptions,
+    IGalleryCompressedImagesData, IRequest, IClientGetOptions, IDownloadOriginalImageOptions, IGetClientOrdersOptions,
     IAdmin, IAdminWithoutRelationFields, IClientOrderWithoutRelationFields, ICompressedImageWithoutRelationFields, IDiscount,
     IImagePhotographyType, IMember, IMemberWithClientOrdersCount, IMemberWithoutRelationFields, IJWTPayload,
-    TClientData
+    TClientData,
+    IClientRequestBody
 } from '@photographer-project/types';
 
 @Injectable()
@@ -108,13 +109,12 @@ export class ClientService {
     /**
         * Downloading original image.
         * 
-        * @param   req Currently request object.
         * @param   res Currently response object.
         * @param   options Download original image options.
         * 
         * @returns Original image stream.
     */
-    public async downloadOriginalImage (req: IRequest, res: Response, options: IDownloadOriginalImageOptions): Promise<ReadStream> {
+    public async downloadOriginalImage (res: Response, options: IDownloadOriginalImageOptions): Promise<ReadStream> {
         const downloadingOriginalImageData: IDownloadingOriginalImageData = { 
             name: '',
             path: '',
@@ -123,7 +123,7 @@ export class ClientService {
 
         const { imagePath, compressedImageName } = options;
 
-        if ( !!imagePath || !!compressedImageName ) { ///////////////// CHECK Nessessary Condition //////////////////////////
+        if ( !!imagePath || !!compressedImageName ) {
             const existingCompressedImageData: ICompressedImageWithoutRelationFields | null = await this._prisma.compressedImage.findUnique({ 
                 where: { name: imagePath ? basename(imagePath) : compressedImageName } 
             });
@@ -142,8 +142,6 @@ export class ClientService {
             'Content-Type': `image/${ downloadingOriginalImageData.extension === 'jpg' ? 'jpeg' : downloadingOriginalImageData.extension }`,
             'Content-Disposition': `attachment; filename=${ encodeURIComponent(downloadingOriginalImageData.name) }`,
         });
-
-        if ( !req.hasOwnProperty('validatedRequest') ) req.validatedRequest = true; /////////////////// CHECK !!!!!!!!!!!!!!!!!!!!!!!! ////////////////////////////
 
         return imageReadStream;
     }
@@ -236,7 +234,7 @@ export class ClientService {
         * @returns Updated access token.
     */
     public async changeLocale (req: IRequest, newLocale: string, res: Response): Promise<string> {
-        const token: string = this._jwtControlService.extractTokenFromHeader(req, false)!;
+        const token: string = this._jwtControlService.extractTokenFromHeader(req)!;
 
         const cookieSerializeOptions: ICookieSerializeOptions = this._appService.cookieSerializeOptions;
 
@@ -268,17 +266,18 @@ export class ClientService {
     /**
         * Create client order, save into database and send mail to admin mail address.
         * 
-        * @param   req Currently request object.
-        * @param   requestBody Currently request body object.
+        * @param   validatedAdminPayload Currently active client data from JWT.
+        * @param   clientData Currently request body client data object.
         * @param   res Currently response object.
         * @param   clientLocale Client currently language from cookie.
+        * @param   __secure_fgp `__secure_fgp` cookie from currently request object.
     */
-    public async createOrder (req: IRequest, requestBody: IRequestBody, res: Response, clientLocale: string): Promise<void> {
+    public async createOrder (validatedAdminPayload: IJWTPayload | undefined, clientData: IClientRequestBody, res: Response, clientLocale: string, __secure_fgp: string): Promise<void> {
         const authServiceRef: AuthService = await this._appService.getServiceRef(AuthModule, AuthService);
-        const activeClientData: IJWTPayload = await authServiceRef.getActiveClient(req, res, clientLocale);
+        const activeClientData: IJWTPayload = await authServiceRef.getActiveClient(validatedAdminPayload, __secure_fgp, res, clientLocale);
         const { login, type, id: activeClientId } = activeClientData;
 
-        const { imagePhotographyType, orderType, clientPhoneNumber, comment } = requestBody.client!;
+        const { imagePhotographyType, orderType, clientPhoneNumber, comment } = clientData;
 
         const newClientOrderId: number = Date.now();
 
@@ -353,7 +352,7 @@ export class ClientService {
         * 
         * @returns Members data array of objects or single object.
     */
-    public getClientsData (clientType: 'member'): Promise<IMember | IMemberWithoutRelationFields | IMember[] | IMemberWithoutRelationFields[] | null>
+    public getClientsData (clientType: 'member'): Promise<IMember | IMemberWithoutRelationFields | IMemberWithClientOrdersCount | IMember[] | IMemberWithoutRelationFields[] | IMemberWithClientOrdersCount[] | null>
     /**
         * Get admin clients data from database.
         * 
@@ -370,7 +369,7 @@ export class ClientService {
         * 
         * @returns Member data object.
     */
-    public getClientsData (clientType: 'member', loginList: string): Promise<IMember | IMemberWithoutRelationFields | null>
+    public getClientsData (clientType: 'member', loginList: string): Promise<IMember | IMemberWithoutRelationFields | IMemberWithClientOrdersCount | null>
     /**
         * Get admin data from database.
         * 
@@ -388,7 +387,7 @@ export class ClientService {
         * 
         * @returns Members data array of objects.
     */
-    public getClientsData (clientType: 'member', loginList?: string[]): Promise<IMember[] | IMemberWithoutRelationFields[]>
+    public getClientsData (clientType: 'member', loginList?: string[]): Promise<IMember[] | IMemberWithoutRelationFields[] | null>
     /**
         * Get admin clients data from database.
         * 
@@ -397,7 +396,7 @@ export class ClientService {
         * 
         * @returns Admin clients data array of objects.
     */
-    public getClientsData (clientType: 'admin', loginList?: string[]): Promise<IAdmin[] | IAdminWithoutRelationFields[]>
+    public getClientsData (clientType: 'admin', loginList?: string[]): Promise<IAdmin[] | IAdminWithoutRelationFields[] | null>
     /**
         * Get member data from database.
         * 
@@ -407,7 +406,7 @@ export class ClientService {
         * 
         * @returns Member data object.
     */
-    public getClientsData (clientType: 'member', loginList: string, options?: IClientGetOptions): Promise<IMember | IMemberWithoutRelationFields | null>
+    public getClientsData (clientType: 'member', loginList: string, options?: IClientGetOptions): Promise<IMember | IMemberWithoutRelationFields | IMemberWithClientOrdersCount | null>
     /**
         * Get admin data from database.
         * 
@@ -425,9 +424,9 @@ export class ClientService {
         * @param   [loginList] List of members login for select.
         * @param   [options] Client get options object.
         * 
-        * @returns Members data array of objects.
+        * @returns Members data array of objects or single object.
     */
-    public getClientsData (clientType: 'member', loginList?: string[], options?: IClientGetOptions): Promise<IMember[] | IMemberWithoutRelationFields[]>
+    public getClientsData (clientType: 'member', loginList?: string[] | string, options?: IClientGetOptions): Promise<IMember[] | IMemberWithoutRelationFields[] | IMember | IMemberWithoutRelationFields | IMemberWithClientOrdersCount>
     /**
         * Get admin clients data from database.
         * 
@@ -435,9 +434,9 @@ export class ClientService {
         * @param   [loginList] List of admin clients login for select.
         * @param   [options] Client get options object.
         * 
-        * @returns Admin clients data array of objects.
+        * @returns Admin clients data array of objects or single object.
     */
-    public getClientsData (clientType: 'admin', loginList?: string[], options?: IClientGetOptions): Promise<IAdmin[] | IAdminWithoutRelationFields[]>
+    public getClientsData (clientType: 'admin', loginList?: string[] | string, options?: IClientGetOptions): Promise<IAdmin[] | IAdminWithoutRelationFields[] | IAdmin | IAdminWithoutRelationFields>
     /**
         * Get clients data from database.
         * 
@@ -599,7 +598,7 @@ export class ClientService {
         if ( !loginList ) {
             const clientsData: IMemberWithClientOrdersCount[] = ( await this._prisma.member.findMany(clientFindManyArgs) as IMemberWithClientOrdersCount[] );
 
-            if ( !clientsOrdersInfoData ) clientsOrdersInfoData = [];
+            clientsOrdersInfoData = [];
 
             if ( !existsCount || existsCount === 0 ) {
                 ( ( clientFindManyArgs.include!._count as Prisma.MemberCountOutputTypeDefaultArgs )
@@ -625,14 +624,14 @@ export class ClientService {
             }
 
             for ( const client of clientsData ) {
-                this._pushMembersOrdersInfoData(clientsOrdersInfoData, client.login, client._count.clientOrders, true);
+                this._pushMembersOrdersInfoData(clientsOrdersInfoData, client.login, client._count!.clientOrders, true);
             }
         } else {
             if ( !Array.isArray(loginList) ) {
                 const clientData: IMemberWithClientOrdersCount = await this._checkMemberIsExists(loginList, memberIncludeClientOrderCountArgs);
 
                 try {
-                    this._pushMembersOrdersInfoData(clientsOrdersInfoData! as IClientOrdersInfoData, loginList, clientData._count.clientOrders, false);
+                    this._pushMembersOrdersInfoData(clientsOrdersInfoData! as IClientOrdersInfoData, loginList, clientData._count!.clientOrders, false);
                 } catch { }
             } else {
                 for ( const login of loginList ) {
@@ -640,7 +639,7 @@ export class ClientService {
 
                     if ( !clientsOrdersInfoData ) clientsOrdersInfoData = [];
 
-                    this._pushMembersOrdersInfoData(clientsOrdersInfoData, login, clientData._count.clientOrders, true);
+                    this._pushMembersOrdersInfoData(clientsOrdersInfoData, login, clientData._count!.clientOrders, true);
                 }
             }
         }

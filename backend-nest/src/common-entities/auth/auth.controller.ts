@@ -34,7 +34,7 @@ export class AuthController {
     }
 
     @Get('/getActiveClient')
-    async getActiveClient (@Req() req: IRequest, @Res({ passthrough: true }) res: Response, @Cookies('locale') clientLocale: string): Promise<IJWTPayload> {
-        return this._authService.getActiveClient(req, res, clientLocale);
+    async getActiveClient (@Req() req: IRequest, @Res({ passthrough: true }) res: Response, @Cookies('locale') clientLocale: string, @Cookies('__secure_fgp') __secure_fgp: string): Promise<IJWTPayload> {
+        return this._authService.getActiveClient(req.activeClientData, __secure_fgp, res, clientLocale);
     }
 }

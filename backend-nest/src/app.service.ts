@@ -10,14 +10,14 @@ import { EOL } from 'node:os';
 import ms from 'ms';
 import type { StringValue } from 'ms';
 
-import { AdminPanelModule } from './modules/admin-panel.module';
-import { ClientModule } from './modules/client.module';
+import { AdminPanelModule } from '@/src/common-entities/admin-panel/admin-panel.module';
+import { ClientModule } from '@/src/common-entities/client/client.module';
 import { ImageControlModule } from '@/src/common-entities/image-control/image-control.module';
 import { AuthModule } from '@/src/common-entities/auth/auth.module';
 
-import { AdminPanelService } from './services/admin-panel/admin-panel.service';
-import { ClientService } from './common-entities/client/client.service';
-import { ImageControlService } from './services/image-control/image-control.service';
+import { AdminPanelService } from '@/src/common-entities/admin-panel/services/admin-panel/admin-panel.service';
+import { ClientService } from '@/src/common-entities/client/client.service';
+import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
 import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
 import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
 import { WebSocketService } from './services/web-socket/web-socket.service';
@@ -28,7 +28,6 @@ const NODE_ENV: string = process.env['NODE_ENV'] as string;
 
 @Injectable()
 export class AppService {
-    public promisesCache: { [ x: string ]: { pendingPromises: Promise<any>[], count: number } } = { };
     public adminPanelImageOperationKeys: string[] = [ 'deleteImage', 'resizeImageThumbnail', 'changeImageDisplayTargetRename', 'changeImageData', 'setPhotographyTypeImageUnlink', 'setPhotographyTypeImageCopy' ];
     
     constructor (
@@ -62,48 +61,6 @@ export class AppService {
     public clientCompressedImagesDir: string = join(process.cwd(), 'files', 'compressedImages');
 
     public supportedImageFileTypes: string[] = [ 'image/jpg', 'image/jpeg', 'image/png' ]; // [ 'jpg', 'png', 'webp', 'avif', 'gif', 'svg', 'tiff' 
-    
-    /**
-        * Add and delete promises in cache.
-        * 
-        * @param   key Key of group pending promises.
-        * @param   promise New pending promise.
-        * 
-        * @returns Done pending promise.
-    */
-    public async managePromisesCache (key: string, promise: Promise<any>): Promise<any> {
-        if ( this.adminPanelImageOperationKeys.includes(key) ) {
-            if ( !this.promisesCache[key] ) {
-                this.promisesCache[key] = { 
-                    pendingPromises: [],
-                    count: 0
-                }
-            }
-
-            if ( this.promisesCache[key].count <= 3 ) {
-                const pendingPromise: Promise<any> = promise;
-
-                this.promisesCache[key].pendingPromises.push(pendingPromise);
-                this.promisesCache[key].count = this.promisesCache[key].count += 1;
-
-                await pendingPromise;
-
-                this.promisesCache[key].pendingPromises = this.promisesCache[key].pendingPromises.filter((_, index) => {
-                    return index !== this.promisesCache[key].count - 1;
-                });
-
-                this.promisesCache[key].count = this.promisesCache[key].count -= 1;
-
-                return pendingPromise;
-            } else {
-                const firstPendingPromise: Promise<any> = this.promisesCache[key].pendingPromises[this.promisesCache[key].count - 1];
-
-                await firstPendingPromise;
-
-                await this.managePromisesCache(key, promise);
-            }
-        }
-    }
 
     /**
         * Write log line in file.
@@ -152,7 +109,7 @@ export class AppService {
     public async getServiceRef ( module: typeof AdminPanelModule, service: typeof AdminPanelService ): Promise<AdminPanelService>
     public async getServiceRef ( module: typeof ClientModule, service: typeof ClientService ): Promise<ClientService>
     public async getServiceRef ( module: typeof ImageControlModule, service: typeof ImageControlService ): Promise<ImageControlService>
-    public async getServiceRef ( module: typeof AuthModule, service: typeof AuthModule ): Promise<AuthService>
+    public async getServiceRef ( module: typeof AuthModule, service: typeof AuthService ): Promise<AuthService>
     public async getServiceRef ( module: typeof AuthModule, service: typeof JwtControlService ): Promise<JwtControlService>
     public async getServiceRef ( module: DynamicModule | Type<unknown> | typeof WebSocketService, service: string | symbol | Type<any> ): Promise<AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService | WebSocketService> {
         const moduleRef = await this._lazyModuleLoader.load(() => module);

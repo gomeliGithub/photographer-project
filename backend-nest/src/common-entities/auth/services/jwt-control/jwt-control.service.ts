@@ -17,35 +17,35 @@ export class JwtControlService {
         private readonly _jwtService: JwtService,
         private readonly _configService: ConfigService
     ) { }
+
     /**
         * Get token from header.
         * 
         * @param   req Currently request object.
-        * @param   throwError In case of a invalid token, throw an error or not.
         * 
         * @returns Current JWT.
     */
-    public extractTokenFromHeader (req: IRequest, throwError = true): string | undefined {
+    public extractTokenFromHeader (req: IRequest): string | undefined {
         const [ type, token ] = req.headers.authorization?.split(' ') ?? [];
 
         if ( !( ( req.url as string ) in [ '/api/auth/up', '/api/auth/in', '/api/auth/getActiveClient', '/api/auth/out' ] ) && !token ) {
-            if ( throwError ) {
-                if ( req.validatedRequest === false ) throw new UnauthorizedException('ExtractTokenFromHeader - access token does not exists'); //////////////////////
-            } return undefined;
+            throw new UnauthorizedException('ExtractTokenFromHeader - access token does not exists');
         }
         
         return type === 'Bearer' ? token : undefined;
     }
+
     /**
         * Validate JWT.
         * 
-        * @param   req Currently request object.
+        * @param   __secure_fgp `__secure_fgp` cookie from currently request object.
         * @param   token Current JWT.
-        * @param   throwError In case of a validation error, throw an error or not.
         * 
         * @returns JWT payload.
     */
-    public async tokenValidate (req: IRequest, token: string, throwError = true): Promise<IJWTPayload | null> {
+    public async tokenValidate (__secure_fgp: string, token: string | undefined): Promise<IJWTPayload> {
+        if ( !token ) throw new UnauthorizedException('TokenValidate - access token does not exists');
+
         let validatedClientPayload: IJWTPayload | null = null;
 
         try {
@@ -53,14 +53,12 @@ export class JwtControlService {
                 // secret: this._configService.get<string>('JWT_SECRETCODE') as string 
             });
         } catch {
-            if ( throwError ) throw new UnauthorizedException(`TokenValidate - access token is invalid, token - ${ token }`);
-            else return null;
+            throw new UnauthorizedException(`TokenValidate - access token is invalid, token - ${ token }`);
         } 
 
-        const client__secure_fgpHash: string = this._getSHA256Hash(req.signedCookies['__secure_fgp']);
+        const client__secure_fgpHash: string = this._getSHA256Hash(__secure_fgp);
         if ( client__secure_fgpHash !== validatedClientPayload.__secure_fgpHash ) {
-            if ( throwError ) throw new UnauthorizedException(`TokenValidate - secure fingerprint hash is invalid, token - ${ token }`);
-            else return null;
+            throw new UnauthorizedException(`TokenValidate - secure fingerprint hash is invalid, token - ${ token }`);
         }
 
         if ( !( await this._validateTokenRevokationDate(token) ) ) throw new UnauthorizedException(`TokenValidate - token is revoked, token - ${ token }`);
@@ -81,7 +79,7 @@ export class JwtControlService {
 
             await this._prisma.jWT.update({ where: { token_hash }, 
                 data: { 
-                    revokation_date: new Date(Date.now()), 
+                    revokation_date: new Date(), 
                     revoked: true
                 } 
             });
@@ -116,7 +114,7 @@ export class JwtControlService {
         const revokedTokenData: IJWT | null = await this.checkTokenIsRevoked(token);
 
         if ( revokedTokenData ) {
-            if ( new Date(Date.now()) > revokedTokenData.revokation_date ) return false;
+            if ( new Date() > revokedTokenData.revokation_date ) return false;
         }
 
         return true;

@@ -40,7 +40,7 @@ export class AuthService {
         const existingClientData: IAdminWithoutRelationFields | IMemberWithoutRelationFields | null = await clientServiceRef.checkAnyClientDataExists(login.trim());
         if ( existingClientData ) throw new UnauthorizedException('SignUp - client instance is exists');
         
-        const passwordHash: string = await hash(password.trim(), parseInt(process.env['CLIENT_PASSWORD_BCRYPT_SALTROUNDS'] as string, 10));
+        const passwordHash: string = await hash(password.trim(), parseInt(this._configService.getOrThrow<string>('CLIENT_PASSWORD_BCRYPT_SALTROUNDS'), 10));
 
         await this._prisma.member.create({ 
             data: {
@@ -113,26 +113,21 @@ export class AuthService {
         * Get active client via JWT.
         * 
         * @param   req Currently request object.
-        * @param   resp Currently response object.
-        * @param   clientLocale Current client language.
+        * @param   __secure_fgp `__secure_fgp` cookie from currently request object.
+        * @param   [res] Currently response object.
+        * @param   [clientLocale] Current client language.
         * 
         * @returns JWT payload.
     */
-    public async getActiveClient (req: IRequest, res?: Response, clientLocale?: string): Promise<IJWTPayload> {
-        const token: string | undefined = this._jwtControlService.extractTokenFromHeader(req);
+    public async getActiveClient (validatedClientPayload: IJWTPayload | undefined, __secure_fgp: string, res?: Response, clientLocale?: string): Promise<IJWTPayload> {
+        let correctValidatedClientPayload: IJWTPayload | undefined = validatedClientPayload;
 
-        let validatedClientPayload: IJWTPayload | null = null;
-
-        try {
-            if ( token ) validatedClientPayload = await this._jwtControlService.tokenValidate(req, token, true);
-        } catch { }
-
-        if ( !validatedClientPayload ) {
+        if ( !correctValidatedClientPayload ) {
             if ( res && !clientLocale ) {
                 res.cookie('locale', this._configService.getOrThrow<string>('CLIENT_DEFAULT_LOCALE'), this._appService.cookieSerializeOptions);
             }
 
-            validatedClientPayload = {
+            correctValidatedClientPayload = {
                 id: null,
                 login: null,
                 type: null,
@@ -142,16 +137,12 @@ export class AuthService {
                 locale: clientLocale ? clientLocale : null 
             };
 
-            return validatedClientPayload;
-        } else {
-            const clientServiceRef: ClientService = await this._appService.getServiceRef(ClientModule, ClientService);
-            const existingClientData: IAdminWithoutRelationFields | IMemberWithoutRelationFields | null = await clientServiceRef.checkAnyClientDataExists(validatedClientPayload.login);
-            if ( !existingClientData ) throw new UnauthorizedException('GetActiveClient - client instance does not exists');
+            return correctValidatedClientPayload;
         }
         
-        delete validatedClientPayload.exp;
-        delete validatedClientPayload.iat;
+        delete correctValidatedClientPayload.exp;
+        delete correctValidatedClientPayload.iat;
 
-        return validatedClientPayload;
+        return correctValidatedClientPayload;
     }
 }

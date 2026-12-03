@@ -30,11 +30,11 @@ export class AuthGuard implements CanActivate {
         const req: IRequest = context.switchToHttp().getRequest<IRequest>();
         const requestBody: IRequestBody | null = req.body; 
 
-        if ( req.method !== 'GET' && !requestBody ) throw new BadRequestException(`${ req.url } "AuthGuard - request body does not exists"`);
+        if ( req.method !== 'GET' && !requestBody ) throw new BadRequestException('AuthGuard - request body does not exists');
 
         if ( !clientTypes ) return true;
-        if ( ( req.hasOwnProperty('validatedRequest') && req.validatedRequest === false ) && req.url !== '/api/auth/in' && !req.cookies['__secure_fgp'] ) {
-            throw new UnauthorizedException(`${ req.url } "AuthGuard - cookie __secure_fgp does not exists"`);
+        if ( req.url !== '/api/auth/in' && ( !req.cookies['__secure_fgp'] || !req.signedCookies['__secure_fgp'] ) ) {
+            throw new UnauthorizedException('AuthGuard - cookie __secure_fgp does not exists');
         }
 
         return this._validateClient(req, requestBody!, clientTypes);
@@ -65,31 +65,38 @@ export class AuthGuard implements CanActivate {
                 const tokenIsExistsInDataBase: IJWT | null = await this._jwtControlService.checkTokenIsExistsInDataBase(token);
                 if ( tokenIsExistsInDataBase ) await this._jwtControlService.addRevokedToken(token);
             }
-        } else if ( !( req.url in [ '/api/auth/up', '/api/auth/getActiveClient', '/api/auth/out' ] ) ) {
-            if ( !token ) throw new UnauthorizedException('AuthGuard - access token does not exists');
+        } else {
+            let validatedClientPayload: IJWTPayload | null = null;
 
-            const validatedClientPayload: IJWTPayload = ( await this._jwtControlService.tokenValidate(req, token) )!;
-            const { type: clientType, login: clientLogin } = validatedClientPayload;
+            try {
+                validatedClientPayload = await this._jwtControlService.tokenValidate(req.cookies['__secure_fgp'] ?? req.signedCookies['__secure_fgp'], token);
+            } catch { }
 
-            if ( requiredClientTypes.some(requiredClientType => requiredClientType === clientType!) ) {
-                throw new UnauthorizedException(`AuthGuard - client does not have rights to access the resource, token - ${ token }`);
+            if ( req.url === '/api/auth/getActiveClient' ) req.activeClientData = validatedClientPayload ? validatedClientPayload : undefined;
+            else if ( !( req.url in [ '/api/auth/up', '/api/auth/out' ] ) ) {
+                if ( !validatedClientPayload ) throw new UnauthorizedException(`AuthGuard - access token is invalid, token - ${ token }`);
+                const { type: clientType, login: clientLogin } = validatedClientPayload;
+
+                if ( requiredClientTypes.some(requiredClientType => requiredClientType === clientType!) ) {
+                    throw new UnauthorizedException(`AuthGuard - client does not have rights to access the resource, token - ${ token }`);
+                }
+                
+                const clientServiceRef: ClientService = await this._appService.getServiceRef(ClientModule, ClientService);
+                const existingClientData: IAdminWithoutRelationFields | IMemberWithoutRelationFields | null = await clientServiceRef.checkAnyClientDataExists(clientLogin);
+                
+                if ( !existingClientData ) {
+                    throw new UnauthorizedException(`AuthGuard - client instance does not exists, login - ${ validatedClientPayload.login }`);
+                }
+                
+                req.activeClientData = validatedClientPayload;
             }
-            
-            const clientServiceRef: ClientService = await this._appService.getServiceRef(ClientModule, ClientService);
-            const existingClientData: IAdminWithoutRelationFields | IMemberWithoutRelationFields | null = await clientServiceRef.checkAnyClientDataExists(clientLogin);
-            
-            if ( !existingClientData ) {
-                throw new UnauthorizedException(`AuthGuard - client instance does not exists, login - ${ validatedClientPayload.login }`);
-            }
-            
-            req.activeClientData = validatedClientPayload;
         }
 
         return true;
     }
 
     /**
-        * Validate client sign data.
+        * Validate client auth data.
         * 
         * @param   clientLogin Client login for sign.
         * @param   clientPassword Client password for sign.
