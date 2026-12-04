@@ -143,12 +143,6 @@ export interface IClientOrdersInfoData {
     ordersCount: number;
 }
 
-export interface IComponentInfo {
-    url: string;
-    changeTime: Date;
-    priority: number;
-}
-
 export interface AnimationEvent {
     fromState: string | boolean;
     toState: string | boolean;
