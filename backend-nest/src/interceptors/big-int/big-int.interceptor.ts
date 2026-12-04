@@ -1,28 +1,27 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
-import { HttpArgumentsHost } from '@nestjs/common/interfaces';
-import { Request } from 'express';
+import { Injectable, NestInterceptor } from '@nestjs/common';
+import type { ExecutionContext, CallHandler} from '@nestjs/common';
+import { map } from 'rxjs';
+import type { Observable } from 'rxjs';
 
-import { Observable, map } from 'rxjs';
+import type { IRequest } from '@photographer-project/types';
 
 @Injectable()
 export class BigIntInterceptor implements NestInterceptor {
-    intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-        const ctx: HttpArgumentsHost = context.switchToHttp();
-        const request: Request = ctx.getRequest<Request>();
+    intercept (context: ExecutionContext, next: CallHandler): Observable<Record<string, bigint | string> | null> {
+        const req: IRequest = context.switchToHttp().getRequest<IRequest>();
 
-        if ( request.url.startsWith('/api/client/downloadOriginalImage') ) return next.handle();
+        if ( req.url.startsWith('/api/client/downloadOriginalImage') ) return next.handle();
         
-        return next.handle().pipe(map((data) => this._convertBigIntToString(data)));
+        return next.handle().pipe(map(data => this._convertBigIntToString(data)));
     }
 
-    private _convertBigIntToString (data: any): any {
+    private _convertBigIntToString (data: Record<string, bigint | string> | null): Record<string, bigint | string> | null {
         if ( Array.isArray(data) ) {
-            return data.map((item) => this._convertBigIntToString(item));
+            data.map(item => this._convertBigIntToString(item));
         } else if ( data !== null && typeof data === 'object' ) {
-            Object.keys(data).forEach((key) => {
-                if ( typeof data[key] === 'bigint' ) {
-                    data[key] = data[key].toString();
-                } else if ( typeof data[key] === 'object' ) {
+            Object.keys(data).forEach(key => {
+                if ( typeof data[key] === 'bigint' ) data[key] = data[key].toString();
+                else if ( typeof data[key] === 'object' ) {
                     this._convertBigIntToString(data[key]);
                 }
             });

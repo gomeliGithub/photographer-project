@@ -35,6 +35,7 @@ async function bootstrap () {
     app.use(cookieParser(process.env['COOKIE_SECRET']));
 
     app.setGlobalPrefix('/api');
+    app.getHttpAdapter().getInstance().set('etag', false);
 
     const appService = app.get(AppService);
 

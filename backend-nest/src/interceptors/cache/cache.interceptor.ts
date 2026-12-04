@@ -1,14 +1,14 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
-import { Observable } from 'rxjs';
-import { Response } from 'express';
+import { Injectable, NestInterceptor } from '@nestjs/common';
+import type { ExecutionContext, CallHandler } from '@nestjs/common';
+import type { Observable } from 'rxjs';
+import type { Response } from 'express';
 
 @Injectable()
 export class CacheInterceptor implements NestInterceptor {
-    intercept (context: ExecutionContext, next: CallHandler): Observable<any> {
-        const response: Response = context.switchToHttp().getResponse();
+    intercept (context: ExecutionContext, next: CallHandler): Observable<unknown> {
+        const res: Response = context.switchToHttp().getResponse();
 
-        response.setHeader('Cache-Control', 'no-cache');
-        response.removeHeader('ETag');
+        res.setHeader('Cache-Control', 'no-cache');
 
         return next.handle();
     }

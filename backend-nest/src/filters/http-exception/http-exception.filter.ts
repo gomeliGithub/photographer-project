@@ -25,39 +25,40 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const req: IRequest = ctx.getRequest<IRequest>();
         const status: number = exception.getStatus();
 
-        let errorMessage: unknown;
+        let errorMessage: string | string[];
         let httpStatus: number;
 
-        if ( exception instanceof PrismaClientRustPanicError ) {
+        if ( exception instanceof PrismaClientRustPanicError || exception instanceof PrismaClientKnownRequestError ||
+            exception instanceof PrismaClientUnknownRequestError || exception instanceof PrismaClientInitializationError
+        ) {
             httpStatus = 400;
             errorMessage = exception.message;
         } else if ( exception instanceof PrismaClientValidationError ) {
             httpStatus = 422;
             errorMessage = exception.message;
-        } else if ( exception instanceof PrismaClientKnownRequestError ) {
-            httpStatus = 400;
-            errorMessage = exception.message;
-        } else if ( exception instanceof PrismaClientUnknownRequestError ) {
-            httpStatus = 400;
-            errorMessage = exception.message;
-        } else if ( exception instanceof PrismaClientInitializationError ) {
-            httpStatus = 400;
-            errorMessage = exception.message;
-        } else if ( status && status >= 400 && status <= 499 ) {
-            httpStatus = status;
-            errorMessage = exception.message;
         } else {
-            httpStatus = 500;
-            errorMessage = exception.message || [
-                'Sorry! Something went to wrong. Please try again later',
-            ];
+            const errorData: string | object = exception.getResponse();
+            const rawMessage: string | string[] = typeof errorData === 'object' && 'message' in errorData
+                ? ( errorData as { message: string | string[] } ).message
+                : exception.message
+            ;
+            errorMessage = Array.isArray(rawMessage) ? rawMessage[0] : rawMessage;
+
+            if ( status >= 400 && status <= 499 ) {
+                httpStatus = status;
+            } else {
+                httpStatus = 500;
+                errorMessage = errorMessage || [
+                    'Sorry! Something went to wrong. Please try again later',
+                ];
+            }
         }
         
         await this._appService.logLineAsync(`${ req.url } ${ status } ${ errorMessage }`, true, 'http');
 
         res.status(status).json({
             statusCode: httpStatus,
-            error: typeof errorMessage === 'string' ? [errorMessage] : errorMessage,
+            error: errorMessage,
             timestamp: new Date().toISOString(),
             path: req.url,
         });
