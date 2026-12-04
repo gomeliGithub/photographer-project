@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-
-import { Stats } from 'fs';
-import fsPromises from 'fs/promises';
-import path from 'path';
+import { ConfigService } from '@nestjs/config';
 
 import mysqldump from 'mysqldump';
 
-import { AppService } from '../../app.service';
+import type { Stats } from 'node:fs';
+import { access, constants, readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
 
-import { IComponentInfo } from '@photographer-project/types';
+import { AppService } from '@/src/app.service';
+
+import type { IComponentInfo } from '@photographer-project/types';
 
 @Injectable()
 export class CronTasksService {
@@ -26,14 +27,17 @@ export class CronTasksService {
         { url: '/sign/in', componentFileName: 'client.component.html' }
     ]
 
-    constructor (private readonly _appService: AppService) { }
+    constructor (
+        private readonly _appService: AppService,
+        private readonly _configService: ConfigService
+    ) { }
 
     @Cron('0 0-23/12 * * *') // @Cron('0 0-23/12 * * *') - EVERY_12_HOURS // @Cron('*/30 * * * * *')
     public async databaseDump (): Promise<void> {
-        const host: string = process.env['DATABASE_HOST'] as string;
-        const user: string = process.env['DATABASE_USER'] as string;
-        const password: string = process.env['DATABASE_PASSWORD'] as string;
-        const name: string = process.env['DATABASE_NAME'] as string;
+        const host: string = this._configService.getOrThrow<string>('DATABASE_HOST');
+        const user: string = this._configService.getOrThrow<string>('DATABASE_USER');
+        const password: string = this._configService.getOrThrow<string>('DATABASE_PASSWORD');
+        const name: string = this._configService.getOrThrow<string>('DATABASE_NAME');
 
         const dateNow: number = Date.now();
 
@@ -48,23 +52,23 @@ export class CronTasksService {
                 dumpToFile: `./databaseDumps/dump_${ dateNow }.sql`
             });
 
-            await fsPromises.access(`./databaseDumps/dump_${ dateNow }.sql`, fsPromises.constants.F_OK);
+            await access(`./databaseDumps/dump_${ dateNow }.sql`, constants.F_OK);
 
-            const dumpContents: string = await fsPromises.readFile(`./databaseDumps/dump_${ dateNow }.sql`, { encoding: 'utf8', flag: 'r+'});
-            await fsPromises.writeFile(`./databaseDumps/dump_${ dateNow }.sql`, dumpContents.replace('/*!40101 SET NAMES utf8 */;', ''));
+            const dumpContents: string = await readFile(`./databaseDumps/dump_${ dateNow }.sql`, { encoding: 'utf8', flag: 'r+'});
+            await writeFile(`./databaseDumps/dump_${ dateNow }.sql`, dumpContents.replace('/*!40101 SET NAMES utf8 */;', ''));
 
-            this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] 'Database dump success - DumpFile dump_${ dateNow }.sql`, false, 'server');
-        } catch ( err: any ) {
-            this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] ${ 'Database dump error - DumpFile dump_' + dateNow + '.sql' + err }.`, true, 'server');
+            await this._appService.logLineAsync(`Database dump success - DumpFile dump_${ dateNow }.sql`, false, 'server');
+        } catch ( err ) {
+            await this._appService.logLineAsync(`${ 'Database dump error - DumpFile dump_' + dateNow + '.sql' + err }.`, true, 'server');
         }
     }
 
     private async getComponentsInfo (startPath: string, components: IComponentInfo[]): Promise<IComponentInfo[]> {
-        const fileNames: string[] = await fsPromises.readdir(startPath);
+        const fileNames: string[] = await readdir(startPath);
 
         for ( const fileName of fileNames.filter(fileName => fileName !== 'node_modules' && !fileName.startsWith('.')) ) {
-            const fileFullPath: string = path.resolve(startPath, fileName);
-            const fileStat: Stats = await fsPromises.stat(fileFullPath);
+            const fileFullPath: string = resolve(startPath, fileName);
+            const fileStat: Stats = await stat(fileFullPath);
 
             if ( fileStat.isDirectory() ) {
                 const subFolderPath: string = fileFullPath;
@@ -91,12 +95,12 @@ export class CronTasksService {
 
     @Cron('0 0-23/3 * * *') // @Cron('0 0 3 * * *') // @Interval(10800000) // 3 hours
     public async createSitemap (): Promise<void> {
-        const componentsInfo: IComponentInfo[] = await this.getComponentsInfo(path.join(process.cwd(), 'src'), [] as IComponentInfo[]);
+        const componentsInfo: IComponentInfo[] = await this.getComponentsInfo(join(process.cwd(), 'src'), [] as IComponentInfo[]);
 
 const sitemap=`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${
     componentsInfo.map(componentsInfo => `
     <url>
-        <loc>${ process.env['SERVER_DOMAIN'] }${ componentsInfo.url }</loc>
+        <loc>${ this._configService.getOrThrow<string>('SERVER_DOMAIN') }${ componentsInfo.url }</loc>
         <changefreq>weekly</changefreq>
         <priority>${ componentsInfo.priority }</priority>
         <lastmod>${ componentsInfo.changeTime.toISOString() }</lastmod>
@@ -105,8 +109,8 @@ const sitemap=`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns
 }</urlset>
     `;
 
-        await fsPromises.writeFile(path.resolve(path.join(process.cwd(), '../frontend-angular', 'dist', 'frontend-angular', 'browser'), 'sitemap.xml'), sitemap);
-        await fsPromises.writeFile(path.resolve(path.join(process.cwd(), '../frontend-angular', 'src'), 'sitemap.xml'), sitemap);
+        await writeFile(resolve(join(process.cwd(), '../frontend-angular', 'dist', 'frontend-angular', 'browser'), 'sitemap.xml'), sitemap);
+        await writeFile(resolve(join(process.cwd(), '../frontend-angular', 'src'), 'sitemap.xml'), sitemap);
     }
 
     private _setURLPriority (url: string): number {
