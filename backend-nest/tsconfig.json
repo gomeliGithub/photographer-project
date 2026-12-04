@@ -49,7 +49,7 @@
     ],
     "include": [
         "src/**/*",
-        "config/*",
+        // "config/*",
         "files/**/*"
     ]
 }

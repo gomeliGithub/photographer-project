@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -23,12 +23,10 @@ import { AppService } from './app.service';
 import { AuthModule } from '@/src/common-entities/auth/auth.module';
 import { ClientModule } from '@/src/common-entities/client/client.module';
 import { ImageControlModule } from '@/src/common-entities/image-control/image-control.module';
-import { AdminPanelModule } from './modules/admin-panel.module';
+import { AdminPanelModule } from '@/src/common-entities/admin-panel/admin-panel.module';
+import { WebSocketModule } from '@/src/common-entities/web-socket/web-socket.module';
 
 import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
-import { WebSocketService } from './services/web-socket/web-socket.service';
-import { MailService } from './services/mail/mail.service';
-import { ValidateClientRequestsService } from './services/validate-client-requests/validate-client-requests.service';
 
 import type { IAdminWithoutRelationFields } from '@photographer-project/types';
 
@@ -58,25 +56,27 @@ const NODE_ENV: string = process.env['NODE_ENV'] as string;
         AuthModule,
         ClientModule,
         ImageControlModule,
-        AdminPanelModule
+        AdminPanelModule,
+        WebSocketModule
     ],
     controllers: [ AppController ],
-    providers: [ AppService, WebSocketService, MailService, ValidateClientRequestsService ],
-    exports: [ AppService, MailService, ValidateClientRequestsService ]
+    providers: [ AppService ],
+    exports: [ AppService ]
 })
-export class AppModule {
+export class AppModule implements OnModuleInit {
     constructor (
+        private readonly _configService: ConfigService,
         private readonly _prisma: PrismaService,
 
         private readonly _appService: AppService
-    ) {
-        ( async () => { 
-            const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
-            const logsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(join(process.cwd(), 'logs'));
-            if ( !logsFolderIsExists ) await fsPromises.mkdir(join(process.cwd(), 'logs'));
+    ) {}
 
-            await this._importDatabaseFromDump();
-        } )();
+    async onModuleInit (): Promise<void> {
+        const imageControlServiceRef: ImageControlService = await this._appService.getServiceRef(ImageControlModule, ImageControlService);
+        const logsFolderIsExists: boolean = await imageControlServiceRef.checkFileExists(join(process.cwd(), 'logs'));
+        if ( !logsFolderIsExists ) await fsPromises.mkdir(join(process.cwd(), 'logs'));
+
+        await this._importDatabaseFromDump();
     }
 
     /**
@@ -110,35 +110,40 @@ export class AppModule {
                 discountsCount = await this._prisma.discount.count();
                 jWTsCount = await this._prisma.jWT.count();
             } catch ( err ) { 
-                this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] Database import error - One or few tables did't exists. DumpFile dump_${ lastDumpDate.getTime() }.sql`, true, 'server');
+                await this._appService.logLineAsync(`Database import error - One or few tables did't exists. DumpFile dump_${ lastDumpDate.getTime() }.sql`, true, 'server');
             }
 
             if ( membersCount === 0 && compressedImagesCount === 0 && imagePhotographyTypesCount === 0 && clientOrdersCount === 0 && discountsCount === 0 && jWTsCount === 0 ) {
-                this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] Starting importing data from the dump - ${ dumpFilePath }`, false, 'server');
+                await this._appService.logLineAsync(`Starting importing data from the dump - ${ dumpFilePath }`, false, 'server');
 
                 const importer = new Importer({ 
-                    host: process.env['DATABASE_HOST'] as string, 
-                    user: process.env['DATABASE_USER'] as string, 
-                    password: process.env['DATABASE_PASSWORD'] as string, 
-                    database: process.env['DATABASE_NAME'] as string
+                    host: this._configService.getOrThrow<string>('DATABASE_HOST'), 
+                    user: this._configService.getOrThrow<string>('DATABASE_USER'), 
+                    password: this._configService.getOrThrow<string>('DATABASE_PASSWORD'), 
+                    database: this._configService.getOrThrow<string>('DATABASE_NAME')
                 });
+
+                await this._appService.logLineAsync(`Database import start.SQL file(s) start import. DumpFile dump_${ lastDumpDate.getTime() }.sql`, false, 'server');
 
                 importer.onProgress(progress => {
                     const percent: number = Math.floor(progress.bytes_processed / progress.total_bytes * 10000) / 100;
 
-                    this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] ${ percent }% Completed`, false, 'server');
+                    // eslint-disable-next-line no-console
+                    console.log(`${ percent }% Completed`);
                 });
-                
-                importer.import(dumpFilePath).then(() => {
+
+                try {
+                    await importer.import(dumpFilePath);
+
                     const files_imported: {
                         file: string;
                         size: number;
                     }[] = importer.getImported();
 
-                    this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] ${ 'Database import success - ' + files_imported.length } SQL file(s) imported. DumpFile dump_${ lastDumpDate.getTime() }.sql`, false, 'server');
-                }).catch(err => {
-                    this._appService.logLineAsync(`${ process.env['SERVER_DOMAIN'] } [${ process.env['SERVER_API_PORT'] }] ${ 'Database import error - ' + err }. DumpFile dump_${ lastDumpDate.getTime() }.sql`, true, 'server');
-                });
+                    await this._appService.logLineAsync(`${ 'Database import success - ' + files_imported.length }. SQL file(s) imported. DumpFile dump_${ lastDumpDate.getTime() }.sql`, false, 'server');
+                } catch ( err ) {
+                    await this._appService.logLineAsync(`${ 'Database import error - ' + err }. DumpFile dump_${ lastDumpDate.getTime() }.sql`, true, 'server');
+                }
             } else await this._createOrUpdateMainAdmin();
         } else await this._createOrUpdateMainAdmin();
     }
@@ -149,7 +154,7 @@ export class AppModule {
     private async _createOrUpdateMainAdmin (): Promise<void> {
         const existingAdmin: IAdminWithoutRelationFields | null = await this._prisma.admin.findUnique({ where: { id: 1 } });
 
-        const newPasswordHash: string = await hash('12345Admin', parseInt(process.env['CLIENT_PASSWORD_BCRYPT_SALTROUNDS'] as string, 10));
+        const newPasswordHash: string = await hash('12345Admin', parseInt(this._configService.getOrThrow<string>('CLIENT_PASSWORD_BCRYPT_SALTROUNDS'), 10));
 
         if ( existingAdmin === null ) await this._prisma.admin.create({ 
                 data: {

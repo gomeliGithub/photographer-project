@@ -11,11 +11,13 @@ import {
     PrismaClientValidationError 
 } from '@prisma/client/runtime/library';
 
+import { AppService } from '@/src/app.service';
+
 import type { IRequest } from '@photographer-project/types';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
-    constructor () { }
+    constructor (private readonly _appService: AppService) { }
 
     async catch (exception: HttpException, host: ArgumentsHost) {
         const ctx: HttpArgumentsHost = host.switchToHttp();
@@ -50,6 +52,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
                 'Sorry! Something went to wrong. Please try again later',
             ];
         }
+        
+        await this._appService.logLineAsync(`${ req.url } ${ status } ${ errorMessage }`, true, 'http');
 
         res.status(status).json({
             statusCode: httpStatus,

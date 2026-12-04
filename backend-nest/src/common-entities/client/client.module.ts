@@ -6,7 +6,6 @@ import { PrismaModule } from '@/src/common-entities/prisma/prisma.module';
 import { AppService } from '@/src/app.service';
 import { ClientService } from './client.service';
 import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
-import { MailService } from '@/src/services/mail/mail.service';
 
 import { ClientController } from './client.controller';
 
@@ -14,7 +13,7 @@ import { createRabbitMQProviderOptions, RabbitMQQueue, RabbitMQRoutingKey } from
 
 @Module({
     imports: [ PrismaModule ],
-    providers: [ JwtService, AppService, ClientService, JwtControlService, MailService, 
+    providers: [ JwtService, AppService, ClientService, JwtControlService,
         createRabbitMQProviderOptions(RabbitMQQueue.EMAIL, RabbitMQRoutingKey.EMAIL, 'RABBITMQ_EMAIL_SERVICE')
     ],
     controllers: [ ClientController ],

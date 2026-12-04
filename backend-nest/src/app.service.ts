@@ -20,7 +20,7 @@ import { ClientService } from '@/src/common-entities/client/client.service';
 import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
 import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
 import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
-import { WebSocketService } from './services/web-socket/web-socket.service';
+import { WebSocketService } from '@/src/common-entities/web-socket/web-socket.service';
 
 import type { ICookieSerializeOptions } from '@photographer-project/types';
 
@@ -73,7 +73,9 @@ export class AppService {
         const logDate: Date = new Date();
 
         const time: string = logDate.toLocaleDateString() + ' ' + logDate.toLocaleTimeString();
-        const fullLogLine: string = time + " " + logLine.concat(`${ this._configService.getOrThrow<string>('SERVER_DOMAIN') } [${ this._configService.getOrThrow<string>('SERVER_API_PORT') }]  [${ logType.toUpperCase() }]`);
+        const fullLogLine: string = time + " " + logLine.concat(`${ this._configService.getOrThrow<string>('SERVER_DOMAIN') } 
+        [${ logType !== 'webSocket' ? this._configService.getOrThrow<string>('SERVER_API_PORT') : this._configService.getOrThrow<string>('WEBSOCKETSERVER_PORT') }] 
+        [${ logType.toUpperCase() }]`);
 
         let logFilePath: string | null = null;
 
@@ -84,7 +86,6 @@ export class AppService {
             case 'rabbitmq': { logFilePath = !error ? this.rabbitmqLogFilePath : this.rabbitmqErrorLogFilePath; break; }
             case 'bullmq': { logFilePath = !error ? this.bullmqLogFilePath : this.bullmqErrorLogFilePath; break; }
         }
-        
         
         // eslint-disable-next-line no-console
         if ( !error ) console.info(fullLogLine);
@@ -111,7 +112,7 @@ export class AppService {
     public async getServiceRef ( module: typeof ImageControlModule, service: typeof ImageControlService ): Promise<ImageControlService>
     public async getServiceRef ( module: typeof AuthModule, service: typeof AuthService ): Promise<AuthService>
     public async getServiceRef ( module: typeof AuthModule, service: typeof JwtControlService ): Promise<JwtControlService>
-    public async getServiceRef ( module: DynamicModule | Type<unknown> | typeof WebSocketService, service: string | symbol | Type<any> ): Promise<AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService | WebSocketService> {
+    public async getServiceRef ( module: DynamicModule | Type<unknown> | typeof WebSocketService, service: string | symbol | Type<unknown> ): Promise<AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService | WebSocketService> {
         const moduleRef = await this._lazyModuleLoader.load(() => module);
         const serviceRef: AdminPanelService | ClientService | ImageControlService | AuthService | JwtControlService = moduleRef.get(service);
 

@@ -18,7 +18,6 @@ import { ImageControlModule } from '../image-control/image-control.module';
 import { PrismaService } from '@/src/common-entities/prisma/prisma.service';
 import { AppService } from '@/src/app.service';
 import { JwtControlService } from '@/src/common-entities/auth/services/jwt-control/jwt-control.service';
-import { MailService } from '@/src/services/mail/mail.service';
 import { AdminPanelService } from '@/src/common-entities/admin-panel/services/admin-panel/admin-panel.service';
 import { AuthService } from '@/src/common-entities/auth/services/auth/auth.service';
 import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
@@ -45,7 +44,6 @@ export class ClientService {
         
         private readonly _appService: AppService,
         private readonly _jwtControlService: JwtControlService,
-        private readonly _mailService: MailService,
 
         @Inject('RABBITMQ_EMAIL_SERVICE') private _rabbitMQClient: ClientProxy
     ) { 
