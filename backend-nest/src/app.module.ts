@@ -2,7 +2,6 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { ScheduleModule } from '@nestjs/schedule';
-import { EventEmitterModule } from '@nestjs/event-emitter';
 
 import Importer from 'mysql-import';
 
@@ -51,7 +50,6 @@ const NODE_ENV: string = process.env['NODE_ENV'] as string;
         }),
         // RedisModule,
         ScheduleModule.forRoot(),
-        EventEmitterModule.forRoot(),
         PrismaModule,
         AuthModule,
         ClientModule,

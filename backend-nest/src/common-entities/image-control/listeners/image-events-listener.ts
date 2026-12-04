@@ -11,7 +11,7 @@ import { PrismaService } from '@/src/common-entities/prisma/prisma.service';
 import { AppService } from '@/src/app.service';
 import { ImageControlService } from '@/src/common-entities/image-control/image-control.service';
 
-import type { IFailedJobData, IImageCompressionJobCompletedData } from '@photographer-project/types';
+import type { IFailedJobData, IImageCompressionJobCompletedData, IImageCompressionJobData } from '@photographer-project/types';
 
 @Injectable()
 export class ImageEventsListener implements OnModuleInit, OnModuleDestroy {
@@ -57,8 +57,10 @@ export class ImageEventsListener implements OnModuleInit, OnModuleDestroy {
                 
                 await this._appService.logLineAsync(`BullMQ task compression image ${ jobId } for ${ updateImageData.originalName } image is completed`, false, 'bullmq');
             } catch ( err ) {
-                const job: Job<IImageCompressionJobCompletedData | undefined, any, string, JobProgress> | undefined = await this._imageQueue.getJob(jobId);
-                const originalName: string | undefined = job?.data?.updateImageData.originalName;
+                // const job: Job<IImageCompressionJobCompletedData | undefined, any, string, JobProgress> | undefined
+                const job: Job<IImageCompressionJobData, IImageCompressionJobCompletedData, string, JobProgress> | undefined = await this._imageQueue.getJob(jobId);
+                // const originalName: string | undefined = job?.data?.updateImageData.originalName;
+                const originalName: string | undefined = job?.data.imageData.updateImageData.originalName;
 
                 const failedJobData: IFailedJobData | null = await this._getFailedJobData(jobId);
                 if ( failedJobData ) await this._clearFailedCompressionData(failedJobData);
@@ -114,8 +116,10 @@ export class ImageEventsListener implements OnModuleInit, OnModuleDestroy {
         * @returns Failed job data or null.
     */
     private async _getFailedJobData (jobId: string): Promise<IFailedJobData | null> {
-        const job: Job<IImageCompressionJobCompletedData | undefined, any, string, JobProgress> | undefined = await this._imageQueue.getJob(jobId);
-        const jobData: IImageCompressionJobCompletedData | undefined = job?.data;
+        // const job: Job<IImageCompressionJobCompletedData | undefined, any, string, JobProgress> | undefined
+        const job: Job<IImageCompressionJobData, IImageCompressionJobCompletedData, string, JobProgress> | undefined = await this._imageQueue.getJob(jobId);
+        // const jobData: IImageCompressionJobCompletedData | undefined = job?.data;
+        const jobData: IImageCompressionJobCompletedData | undefined = job?.data.imageData;
 
         if ( jobData ) {
             const { activeClientId, updateImageData } = jobData;

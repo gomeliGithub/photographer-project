@@ -1,9 +1,8 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
 import type { ArgumentMetadata } from '@nestjs/common';
-import { Image_display_type, Image_photography_type } from '@prisma/client';
 
 import type { IAdminPanelRequestBody, IClientRequestBody, IRequestBody } from '@photographer-project/types';
-import { validateNumberOption } from '../../utils/validate.util';
+import { validateDisplayType, validateNumberOption, validatePhotographyType, validateTextOption } from '../../utils/validate.util';
 
 @Injectable()
 export class BodyDataValidatePipe implements PipeTransform {
@@ -24,11 +23,11 @@ export class BodyDataValidatePipe implements PipeTransform {
 
                 if ( !_id || !Number.isInteger(_id) ) throw new BadRequestException(errorMessage);
 
-                this._validatePhotographyType(imagePhotographyType, errorMessage);
-                this._validateDisplayType(imageDisplayType, errorMessage);
+                validatePhotographyType(imagePhotographyType, errorMessage);
+                validateDisplayType(imageDisplayType, errorMessage);
 
                 if ( imageDescription ) {
-                    this._validateTextOption(imageDescription, 20, errorMessage);
+                    validateTextOption(imageDescription, 20, errorMessage);
                 }
             }
 
@@ -47,7 +46,7 @@ export class BodyDataValidatePipe implements PipeTransform {
 
                 switch ( this._operationType ) {
                     case 'createDiscount': {
-                        this._validateTextOption(discountContent, 50, errorMessage);
+                        validateTextOption(discountContent, 50, errorMessage);
                         this._validateDate(fromDate, errorMessage);
                         this._validateDate(toDate, errorMessage);
 
@@ -56,49 +55,49 @@ export class BodyDataValidatePipe implements PipeTransform {
                     case 'changeDiscount': {
                         validateNumberOption(discountId, errorMessage);
 
-                        if ( newDiscountContent ) this._validateTextOption(newDiscountContent, 50, errorMessage);
+                        if ( newDiscountContent ) validateTextOption(newDiscountContent, 50, errorMessage);
                         if ( newFromDate ) this._validateDate(newFromDate, errorMessage);
                         if ( newToDate ) this._validateDate(newToDate, errorMessage);
 
                         break; 
                     } 
                     case 'changeOrderStatus': {
-                        this._validateTextOption(clientLogin, null, errorMessage);
+                        validateTextOption(clientLogin, null, errorMessage);
                         validateNumberOption(clientOrderId, errorMessage);
 
                         break; 
                     } 
                     case 'deleteImage': {
-                        this._validateTextOption(originalImageName, null, errorMessage);
+                        validateTextOption(originalImageName, null, errorMessage);
                         
                         break; 
                     } 
                     case 'changeImageDisplayTarget': {
-                        this._validateTextOption(originalImageName, null, errorMessage);
+                        validateTextOption(originalImageName, null, errorMessage);
 
                         const displayTargetsPage: string[] = [ 'home', 'gallery', 'original' ];
-                        this._validateTextOption(displayTargetPage, null, errorMessage, !displayTargetsPage.includes(displayTargetPage));
+                        validateTextOption(displayTargetPage, null, errorMessage, !displayTargetsPage.includes(displayTargetPage));
 
                         break; 
                     } 
                     case 'changeImageData': {
-                        this._validateTextOption(originalImageName, null, errorMessage);
+                        validateTextOption(originalImageName, null, errorMessage);
 
-                        if ( newImagePhotographyType ) this._validatePhotographyType(newImagePhotographyType, errorMessage);
-                        if ( newImageDisplayType ) this._validateDisplayType(newImageDisplayType, errorMessage);
-                        if ( newImageDescription ) this._validateTextOption(newImageDescription, 20, errorMessage);
+                        if ( newImagePhotographyType ) validatePhotographyType(newImagePhotographyType, errorMessage);
+                        if ( newImageDisplayType ) validateDisplayType(newImageDisplayType, errorMessage);
+                        if ( newImageDescription ) validateTextOption(newImageDescription, 20, errorMessage);
 
                         break; 
                     }
                     case 'setPhotographyTypeImage': {
-                        this._validateTextOption(originalImageName, null, errorMessage);
-                        this._validatePhotographyType(imagePhotographyType, errorMessage);
+                        validateTextOption(originalImageName, null, errorMessage);
+                        validatePhotographyType(imagePhotographyType, errorMessage);
 
                         break; 
                     }
                     case 'changePhotographyTypeDescription': {
-                        this._validatePhotographyType(photographyTypeName, errorMessage);
-                        this._validateTextOption(photographyTypeNewDescription, 800, errorMessage);
+                        validatePhotographyType(photographyTypeName, errorMessage);
+                        validateTextOption(photographyTypeNewDescription, 800, errorMessage);
 
                         break; 
                     }
@@ -109,20 +108,7 @@ export class BodyDataValidatePipe implements PipeTransform {
         return requestBody;
     }
 
-    private _validateTextOption (value: string | undefined, maxLetters: number | null, errorMessage: string, extCondition?: boolean): void {
-        if ( !value || typeof value !== 'string' || value.length > ( maxLetters ?? 0 ) ) throw new BadRequestException(errorMessage);
-        if ( extCondition !== undefined && extCondition ) throw new BadRequestException(errorMessage);
-    }
-
     private _validateDate (value: Date | undefined, errorMessage: string): void {
         if ( !value || Number.isNaN(( new Date(value) ).getTime()) ) throw new BadRequestException(errorMessage);
-    }
-
-    private _validatePhotographyType (value: string | undefined, errorMessage: string): void {
-        if ( !value || typeof value !== 'string' || !( value in Image_photography_type ) ) throw new BadRequestException(errorMessage);
-    }
-
-    private _validateDisplayType (value: string | undefined, errorMessage: string): void {
-        if ( !value || typeof value !== 'string' || !( value in Image_display_type ) ) throw new BadRequestException(errorMessage);
     }
 }
