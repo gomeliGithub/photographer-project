@@ -1,10 +1,10 @@
 'use client';
 
-import { type JSX } from "react/jsx-runtime";
+import type { JSX } from "react/jsx-runtime";
 import { OverlayTrigger, Tooltip } from "react-bootstrap";
-import { type OverlayInjectedProps } from "react-bootstrap/esm/Overlay";
+import type { OverlayInjectedProps } from "react-bootstrap/esm/Overlay";
 
-import { ITooltipProps } from "@photographer-project/types";
+import type { ITooltipProps } from "@photographer-project/types";
 
 export default function TooltipComponent (tooltipProps: ITooltipProps): JSX.Element {
     const renderTooltip = ( props: OverlayInjectedProps ) => (

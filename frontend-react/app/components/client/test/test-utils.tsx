@@ -3,7 +3,7 @@ import { render, type RenderOptions } from "@testing-library/react"
 
 import Footer from "../../server/Footer"
 import Header from "../../server/Header"
-import BodyProvider from "../BodyProvider"
+import BodyProvider from "../FooterClient"
 import BootstrapClient from "../BootstrapClient"
 import GlobalModal from "../modal/GlobalModal"
 

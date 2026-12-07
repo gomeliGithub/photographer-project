@@ -1,22 +1,30 @@
-import { IClientBrowser, Image_photography_types } from "./global";
-import { ICompressedImageWithoutRelationFields, IDiscount, IImagePhotographyType } from "./models";
-import { IModalProps } from "./props";
+import type { IClientBrowser, Image_photography_types } from "./global";
+import type { IModalProps } from "./props";
 
 export interface INavbarState {
-    element?: HTMLElement | null,
-    isCollapsed?: boolean;
-    animationState?: string;
-    prevAnimationState?: string | null;
+    isCollapsed: boolean;
+    animationState: 'static' | 'scrolled';
+    prevAnimationState: 'static' | 'scrolled' | null;
 }
 
 export interface IActiveClientState {
-    data?: IClientBrowser | null;
-    loading?: boolean;
+    data: IClientBrowser | null;
+    loading: boolean;
 }
 
 export interface IModalState {
     isOpen: boolean;
     props: IModalProps | null;
+}
+
+export interface ICommonState {
+    isHomePage: boolean;
+    isDesktopDevice: boolean;
+}
+
+export interface IPricesState {
+    selectedPhotographyType: Image_photography_types | null;
+    sendOrderFormIsShow: boolean;
 }
 
 export interface IFormProccesingState {

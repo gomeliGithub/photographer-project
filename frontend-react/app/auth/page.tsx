@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { type ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapters/headers';
-import { type JSX } from "react/jsx-runtime";
+import type { ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapters/headers';
+import type { JSX } from "react/jsx-runtime";
 
 import TooltipComponent from '@/app/components/client/TooltipComponent';
 import FormProccesing from '@/app/auth/components/client/FormProccesing';
 
 export default async function Auth (): Promise<JSX.Element> {
     const headersList: ReadonlyHeaders = await headers();
-    const signOperation: 'in' | 'up' = headersList.get('x-auth-sign-operation') as 'in' | 'up';
+    const signOperation: 'in' | 'up' | null = headersList.get('x-auth-sign-operation') as 'in' | 'up' | null;
 
     function renderTooltipComponent (): JSX.Element {
         return (
@@ -120,7 +120,7 @@ export default async function Auth (): Promise<JSX.Element> {
                     </div>
                 </div>
             </form>
-            <FormProccesing signOperation={ signOperation } />
+            <FormProccesing signOperation={ signOperation ?? 'in' } />
         </>
     );
 }

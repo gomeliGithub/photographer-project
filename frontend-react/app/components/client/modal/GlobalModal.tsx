@@ -1,18 +1,18 @@
 'use client';
 
-import { useContext } from 'react';
-import { type JSX } from 'react/jsx-runtime';
+import type { JSX } from 'react/jsx-runtime';
 
-import { BodyContext } from "@/app/contexts/BodyContext";
+import { useStoreSelectors } from '../hooks/useStoreSelectors';
 
 import ModalComponent from './ModalComponent';
 
-import { IBodyContext } from '@photographer-project/types';
+import type { IModalProps } from '@photographer-project/types';
 
 export default function GlobalModal (): JSX.Element | null {
-    const bodyContext: IBodyContext = useContext(BodyContext);
+    const modalIsOpen: boolean = useStoreSelectors('modal', 'isOpen');
+    const modalProps: IModalProps | null = useStoreSelectors('modal', 'props');
 
-    if ( !bodyContext.modal.data.isOpen ) return null;
+    if ( !modalIsOpen || !modalProps ) return null;
 
-    return <ModalComponent { ...bodyContext.modal.data.props! } internalCloseListener={ bodyContext.modal.closeListener } />;
+    return <ModalComponent { ...modalProps } />;
 }

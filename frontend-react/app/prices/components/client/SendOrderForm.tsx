@@ -1,14 +1,15 @@
 'use client';
 
-import { type RefObject, type SyntheticEvent, useContext, useRef, useState } from "react";
-import { type JSX } from "react/jsx-runtime";
+import { useRef, useState } from "react";
+import type { RefObject, SyntheticEvent } from "react";
+import type { JSX } from "react/jsx-runtime";
 
 import TooltipComponent from "@/app/components/client/TooltipComponent";
 
-import { BodyContext } from "@/app/contexts/BodyContext";
-import { PricesContext } from "@/app/prices/contexts/PricesContext";
+import { useStoreSelectors } from "@/app/components/client/hooks/useStoreSelectors";
+import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
 
-import { IBodyContext, IPricesContext, ISendOrderFormState } from "@photographer-project/types";
+import type { Image_photography_types, ISendOrderFormState } from "@photographer-project/types";
 
 import { environment } from "@/app/environment";
 
@@ -17,8 +18,10 @@ import styles from "@/app/prices/prices.module.css";
 export default function SendOrderForm (): JSX.Element {
     const sendOrderFormContainerRef: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement | null>(null);
 
-    const bodyContext: IBodyContext = useContext(BodyContext);
-    const pricesContext: IPricesContext = useContext(PricesContext);
+    const selectedPhotographyType: Image_photography_types | null = useStoreSelectors('prices', 'selectedPhotographyType');
+    const sendOrderFormIsShow: boolean = useStoreSelectors('prices', 'sendOrderFormIsShow');
+
+    const { openModal } = useStoreActions();
 
     const [ sendOrderFormData, setSendOrderFormData ] = useState<ISendOrderFormState>({
         orderType: {
@@ -40,7 +43,7 @@ export default function SendOrderForm (): JSX.Element {
             try {
                 const bodyData: string = JSON.stringify({
                     client: {
-                        imagePhotographyType: pricesContext.selectedPhotographyType.currentValue!,
+                        imagePhotographyType: selectedPhotographyType,
                         orderType: sendOrderFormData.orderType.value,
                         clientPhoneNumber: sendOrderFormData.phoneNumber.value,
                         comment: sendOrderFormData.orderComment.value
@@ -53,33 +56,12 @@ export default function SendOrderForm (): JSX.Element {
                 });
 
                 if ( res.status === 200 ) {
-                    bodyContext.modal.setData(prevState => ({
-                        ...prevState,
-                        isOpen: true,
-                        props: {
-                            title: 'Add Translation',
-                            type: 'success'
-                        }
-                    }));
+                    openModal({ title: 'Add Translation', type: 'success' });
                 } else {
-                    bodyContext.modal.setData(prevState => ({
-                        ...prevState,
-                        isOpen: true,
-                        props: {
-                            title: 'Add Translation',
-                            type: 'error'
-                        }
-                    }));
+                    openModal({ title: 'Add Translation', type: 'error' });
                 }
             } catch {
-                bodyContext.modal.setData(prevState => ({
-                    ...prevState,
-                    isOpen: true,
-                    props: {
-                        title: 'Add Translation',
-                        type: 'error'
-                    }
-                }));
+                openModal({ title: 'Add Translation', type: 'error' });
             }
         }
     }
@@ -145,12 +127,12 @@ export default function SendOrderForm (): JSX.Element {
     }
 
     return (
-        <div className={ `d-flex flex-column w-50 my-2 position-absolute visible overflow-y-auto pe-auto ${ pricesContext.sendOrderForm.isShow  ? 'show' : 'hide' }` }
+        <div className={ `d-flex flex-column w-50 my-2 position-absolute visible overflow-y-auto pe-auto ${ sendOrderFormIsShow ? 'show' : 'hide' }` }
             ref={ sendOrderFormContainerRef }
             id="sendOrderForm"
         >
             <button type='button' className='btn-close mb-1 align-self-end' aria-label='Close' onClick={ changeSendOrderFormAnimationState } />
-            <form className='' onSubmit={ sendOrder }>
+            <form className='' onSubmit={ () => void sendOrder() }>
                 <div className='form-group form-floating mb-3'>
                     <select className='form-control form-select' id='inputType' onInput={ formFieldsInputListener }>
                         <option value='consultation' defaultValue='consultation'>

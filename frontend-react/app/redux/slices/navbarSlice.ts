@@ -1,29 +1,43 @@
-import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { PayloadAction } from "@reduxjs/toolkit";
 
-import { INavbarState } from "@photographer-project/types";
+import type { INavbarState } from "@photographer-project/types";
 
 const initialState: INavbarState = {
     isCollapsed: true,
     animationState: 'static',
-    prevAnimationState: null,
+    prevAnimationState: null
 }
 
 export const navbarSlice = createSlice({
     name: 'navbar',
     initialState,
+    selectors: {
+        isCollapsed: state => state.isCollapsed,
+        animationState: state => state.animationState
+    },
     reducers: {
-        isCollapsed: ( state, action: PayloadAction<boolean> ) => {
-            state.isCollapsed = action.payload;
+        toggleCollapsedButton: ( state, action: PayloadAction<{ startAnimation: boolean}> ) => {
+            const { startAnimation } = action.payload;
+            if ( startAnimation ) state.isCollapsed = !state.isCollapsed;
+
+            state.prevAnimationState ??= state.animationState;
+            if ( state.prevAnimationState === 'static' ) {
+                state.animationState = 'static';
+                state.prevAnimationState = null;
+            } else if ( !state.isCollapsed ) {
+                state.prevAnimationState = 'scrolled';
+            }
         },
-        animationState: ( state, action: PayloadAction<string> ) => {
-            state.animationState = action.payload
+        animationState: ( state, action: PayloadAction<{ newState: 'static' | 'scrolled' }> ) => {
+            const { newState } = action.payload;
+            state.animationState = newState;
         },
-        prevAnimationState: ( state, action: PayloadAction<string | null> ) => {
-            state.prevAnimationState = action.payload;
+        prevAnimationState: ( state, action: PayloadAction<{ newPrevState: 'static' | 'scrolled' | null }> ) => {
+            const { newPrevState } = action.payload;
+            state.prevAnimationState = newPrevState;
         }
     }
 });
-
-// export const { setStateByValue } = navbarSlice.actions;
 
 export default navbarSlice.reducer;

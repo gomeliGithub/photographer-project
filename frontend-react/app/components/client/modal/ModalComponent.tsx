@@ -1,38 +1,39 @@
 'use client';
 
-import { useState } from "react";
+import type { JSX } from "react/jsx-runtime";
 import { Button, Modal } from "react-bootstrap";
-import { JSX } from "react/jsx-runtime";
 
-import { IModalProps } from "@photographer-project/types";
+import { useStoreSelectors } from '../hooks/useStoreSelectors';
+import { useStoreActions } from "../hooks/useStoreActions";
+
+import type { IModalProps } from "@photographer-project/types";
 
 export default function ModalComponent ({
     title,
     type,
     body,
     closeButton,
-    confirmButton,
-    internalCloseListener
+    confirmButton
 }: IModalProps): JSX.Element | null {
-    const [ show, setShow ] = useState(true);
+    const isShow: boolean = useStoreSelectors('modal', 'isOpen');
+    const { closeModal } = useStoreActions();
 
     function closeListener (): void {
-        internalCloseListener!();
-
-        setShow(false);
+        closeModal();
 
         closeButton?.listener?.();
+        closeButton?.externalListener?.();
     }
 
     function confirmListener (): void {
-        setShow(false);
+        closeModal();
 
         confirmButton?.listener?.();
     }
 
     return (
         <Modal
-            show={ show }
+            show={ isShow }
             size="lg"
             aria-labelledby="modal-title"
             centered

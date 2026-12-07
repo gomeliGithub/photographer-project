@@ -1,17 +1,14 @@
 'use client';
 
-import { useContext } from "react";
-import { type JSX } from "react/jsx-runtime";
+import type { JSX } from "react/jsx-runtime";
 
-import { PricesContext } from "@/app/prices/contexts/PricesContext";
-
-import { IPricesContext } from "@photographer-project/types";
+import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
 
 export default function OrderButtonContainer (): JSX.Element {
-    const pricesContext: IPricesContext = useContext(PricesContext);
+    const { sendOrderFormIsShowed } = useStoreActions();
 
     function changeSendOrderFormAnimationState (): void {
-        pricesContext.sendOrderForm.setIsShow!(true);
+        sendOrderFormIsShowed();
     }
 
     return (

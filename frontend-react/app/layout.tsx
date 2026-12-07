@@ -1,14 +1,17 @@
-// mport type { Metadata } from "next";
+// import type { Metadata } from "next";
 
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 
+import StoreProvider from "./redux/StoreProvider";
+
 import Header from "./components/server/Header";
 import Footer from "./components/server/Footer";
-import BodyProvider from "./components/client/BodyProvider";
+import FooterClient from "./components/client/FooterClient";
 import BootstrapClient from "./components/client/BootstrapClient";
 import GlobalModal from "./components/client/modal/GlobalModal";
+import MainContainer from "./components/client/MainContainer";
 
 /* export const metadata: Metadata = {
     title: "Create Next App",
@@ -21,15 +24,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             lang="ru"
             className="h-100"
         >
-            <body className="d-flex flex-column align-items-center h-100 overflow-x-hidden" >
-                <BodyProvider>
+            <body className="d-flex flex-column align-items-center h-100 overflow-x-hidden">
+                <StoreProvider>
                     <Header />
-                    <div className="overflow-x-hidden overflow-y-scroll w-100 h-100 flex-grow-1" id="main-container">
+                    <MainContainer>
                         { children }
-                    </div>
+                    </MainContainer>
                     <GlobalModal />
+                    <FooterClient />
                     <Footer />
-                </BodyProvider>
+                </StoreProvider>
                 <BootstrapClient />
             </body>
         </html>

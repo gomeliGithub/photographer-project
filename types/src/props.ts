@@ -1,9 +1,9 @@
-import { type ReactNode, type JSXElementConstructor, type ReactElement, type SyntheticEvent } from "react";
-import { type Placement } from "react-bootstrap/esm/types";
-import { type OverlayTriggerRenderProps } from "react-bootstrap/esm/OverlayTrigger";
+import type { ReactNode, JSXElementConstructor, ReactElement, SyntheticEvent } from "react";
+import type { Placement } from "react-bootstrap/esm/types";
+import type { OverlayTriggerRenderProps } from "react-bootstrap/esm/OverlayTrigger";
 
-import { Image_photography_types } from "./global";
-import { ICompressedImageWithoutRelationFields, IDiscount } from "./models";
+import type { Image_photography_types } from "./global";
+import type { ICompressedImageWithoutRelationFields, IDiscount } from "./models";
 
 export interface ICarouselProps {
     type: 'images' | 'discount' | string, 
@@ -24,18 +24,18 @@ export interface IModalProps {
     body?: string;
     closeButton?: {
         caption: string;
-        listener?: ( e?: SyntheticEvent ) => void
+        listener?: ( e?: SyntheticEvent ) => void,
+        externalListener?: () => void
     };
     confirmButton?: {
         caption: string;
         listener?: ( e?: SyntheticEvent ) => void
     };
-    internalCloseListener?: () => void;
 }
 
 export interface IGlobalErrorBoundaryProps {
     error: Error & { digest?: string };
-    retry: () => void
+    reset: () => void;
 }
 
 export interface ITooltipProps {

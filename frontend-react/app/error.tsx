@@ -1,18 +1,31 @@
 'use client';
 
-import { type JSX, useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
+import type { JSX } from 'react';
+
+import { useStoreSelectors } from './components/client/hooks/useStoreSelectors';
+import { useStoreActions } from './components/client/hooks/useStoreActions';
 
 import ModalComponent from './components/client/modal/ModalComponent';
 
-import { IGlobalErrorBoundaryProps } from '@photographer-project/types';
+import type { IGlobalErrorBoundaryProps } from '@photographer-project/types';
 
 export default function GlobalErrorBoundary ({
     error,
-    retry
+    reset
 }: IGlobalErrorBoundaryProps): JSX.Element {
+    const modalIsOpen: boolean = useStoreSelectors('modal', 'isOpen');
+    const { closeModal } = useStoreActions();
+
+    const checkAnotherModalIsOpen = useEffectEvent(() => {
+        if ( modalIsOpen ) closeModal();
+    });
+
     useEffect(() => {
         // Log the error to an error reporting service
-        console.error(error)
+        console.error(error);
+
+        checkAnotherModalIsOpen();
     }, [ error ]);
 
     return (
@@ -20,7 +33,7 @@ export default function GlobalErrorBoundary ({
             <ModalComponent
                 title='Add Translation'
                 type='error'
-                internalCloseListener={ () => retry() }
+                closeButton={ { caption: 'Add Translation' , externalListener: () => reset() } }
             />
         </div>
     )

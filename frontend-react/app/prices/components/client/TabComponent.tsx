@@ -1,20 +1,19 @@
 'use client';
 
-import { useContext } from "react";
-import { type JSX } from "react/jsx-runtime";
+import type { JSX } from "react/jsx-runtime";
 import { Nav, Tab } from "react-bootstrap";
 
-import { PricesContext } from "@/app/prices/contexts/PricesContext";
+import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
 
-import { Image_photography_types, IPricesContext } from "@photographer-project/types";
+import type { Image_photography_types } from "@photographer-project/types";
 
 import styles from "@/app/prices/prices.module.css";
 
 export default function TabComponent (): JSX.Element {
-    const pricesContext: IPricesContext = useContext(PricesContext);
+    const { selectedPhotographyType } = useStoreActions();
 
-    function navSelectListener (eventKey: string | null) {
-        pricesContext.selectedPhotographyType.setValue!(eventKey as Image_photography_types);
+    function navSelectListener (eventKey: string | null): void {
+        if ( eventKey ) selectedPhotographyType(eventKey as Image_photography_types);
     }
 
     return (

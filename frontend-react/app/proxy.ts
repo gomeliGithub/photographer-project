@@ -1,14 +1,17 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export default function proxy (request: NextRequest): NextResponse {
-    if ( request.nextUrl.pathname.startsWith('/gallery') ) {
-        const photographyType: string = request.nextUrl.toString().split('/')[1];
-        setCustomHeader(request, 'x-gallery-photography-type', photographyType);
+export default function proxy (req: NextRequest): NextResponse {
+    const { nextUrl } = req;
+
+    if ( nextUrl.pathname.startsWith('/gallery') ) {
+        const photographyType: string = nextUrl.toString().split('/')[1];
+        setCustomHeader(req, 'x-gallery-photography-type', photographyType);
     }
 
-    if ( request.nextUrl.pathname.startsWith('/sign') ) {
-        const signOperation: string = request.nextUrl.toString().split('/')[2];
-        setCustomHeader(request, 'x-auth-sign-operation', signOperation);
+    if ( nextUrl.pathname.startsWith('/sign') ) {
+        const signOperation: string = nextUrl.toString().split('/')[2];
+        setCustomHeader(req, 'x-auth-sign-operation', signOperation);
     }
 
     return NextResponse.next();

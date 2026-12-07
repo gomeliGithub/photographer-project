@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { type JSX } from "react/jsx-runtime";
+import type { JSX } from "react/jsx-runtime";
 
 import styles from './page.module.css';
 

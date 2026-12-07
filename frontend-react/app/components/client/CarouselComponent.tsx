@@ -1,10 +1,10 @@
 'use client';
 
 import Image from 'next/image'
-import { type JSX } from "react/jsx-runtime";
+import type { JSX } from "react/jsx-runtime";
 import { Carousel } from "react-bootstrap"
 
-import { ICarouselProps, ICompressedImageWithoutRelationFields, IDiscount } from "@photographer-project/types";
+import type { ICarouselProps, ICompressedImageWithoutRelationFields, IDiscount } from "@photographer-project/types";
 
 export default function CarouselComponent ({
     type, 

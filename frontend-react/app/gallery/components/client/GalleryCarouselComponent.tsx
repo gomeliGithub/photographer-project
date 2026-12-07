@@ -1,16 +1,17 @@
 'use client';
 
 import Image from 'next/image'
-import { JSX } from 'react/jsx-runtime';
-import { useContext, type SyntheticEvent } from 'react';
+import type { SyntheticEvent } from 'react';
+import type { JSX } from 'react/jsx-runtime';
 import { Button, ButtonGroup } from 'react-bootstrap';
 
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Autoplay } from 'swiper/modules'
 
-import { BodyContext } from "@/app/contexts/BodyContext";
+import { useStoreSelectors } from '@/app/components/client/hooks/useStoreSelectors';
+import { useStoreActions } from '@/app/components/client/hooks/useStoreActions';
 
-import { IBodyContext, IGalleryCarouselProps } from '@photographer-project/types';
+import type { IGalleryCarouselProps } from '@photographer-project/types';
 
 import { environment } from '@/app/environment';
 
@@ -19,7 +20,9 @@ import 'swiper/css';
 import styles from './gallery.module.css'
 
 export default function GalleryCarouselComponent ({ imageData, photographyType }: IGalleryCarouselProps): JSX.Element {
-    const bodyContext: IBodyContext = useContext(BodyContext);
+    const activeClientType: string | undefined = useStoreSelectors('activeClient', 'type');
+
+    const { openModal } = useStoreActions();
 
     function linkContainerAnimationListener (e: SyntheticEvent): void {
         const imageLinkContainer: HTMLDivElement = e.currentTarget.querySelector('.downloadOriginalImageLinkContainer')!;
@@ -58,14 +61,7 @@ export default function GalleryCarouselComponent ({ imageData, photographyType }
                 URL.revokeObjectURL(downloadURL);
             }
         } catch {
-            bodyContext.modal.setData(prevState => ({
-                ...prevState,
-                isOpen: true,
-                props: {
-                    title: 'Add Translation',
-                    type: 'error'
-                }
-            }));
+            openModal({ title: 'Add Translation', type: 'error' });
         }
     }
 
@@ -119,14 +115,14 @@ export default function GalleryCarouselComponent ({ imageData, photographyType }
                                     fill
                                 />
                                 {
-                                    bodyContext.activeClientData.data!.type === 'admin' || bodyContext.activeClientData.data!.type === 'member'
+                                    activeClientType === 'admin' || activeClientType === 'member'
                                     ?
 
                                         <div className={ `position-absolute top-100 start-50 d-flex flex-row justify-content-center z-1
                                             ${ styles.downloadOriginalImageLinkContainer }
                                         ` }>
                                             <ButtonGroup className='justify-content-center flex-nowrap w-70'>
-                                                <Button variant='success' size='sm' type='button' onClick={ () => downloadOriginalImage(data.name) }>
+                                                <Button variant='success' size='sm' type='button' onClick={ () => void downloadOriginalImage(data.name) }>
                                                     <i className='bi bi-download'></i>
                                                 </Button>
                                                 <span className='input-group-text text-wrap text-bg-light fw-medium p-0 px-1 border-0 user-select-none'>
