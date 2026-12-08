@@ -6,8 +6,8 @@ import type { RefObject, SyntheticEvent } from "react";
 import { Container, Nav, Navbar, NavDropdown, NavLink } from "react-bootstrap";
 import type { JSX } from "react/jsx-runtime";
 
-import { useStoreSelectors } from "./hooks/useStoreSelectors";
-import { useStoreActions } from "./hooks/useStoreActions";
+import { useStoreSelectors } from "@/app/common/hooks/useStoreSelectors";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 import type { IClientBrowser, IClientLocale } from "@photographer-project/types";
 

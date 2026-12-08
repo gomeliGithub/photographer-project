@@ -27,18 +27,23 @@ export interface IPricesState {
     sendOrderFormIsShow: boolean;
 }
 
-export interface IFormProccesingState {
-    clientLogin?: string | null;
-    clientPassword?: string | null;
-    clientFullName?: string | null;
-    clientEmail?: string | null;
-    validationStatus?: {
-        login?: boolean;
-        password?: boolean;
-        fullName?: boolean;
-        email?: boolean;
-    }
+export interface ISignFormState {
+    clientAuthData: {
+        clientLogin: string | null;
+        clientPassword: string | null;
+        clientFullName: string | null;
+        clientEmail: string | null;
+    };
+    validationStatus: {
+        login: boolean;
+        password: boolean;
+        fullName: boolean;
+        email: boolean;
+    };
 }
+
+export type TClientAuthData = ISignFormState['clientAuthData'];
+export type TValidationStatus = ISignFormState['validationStatus'];
 
 export interface ISendOrderFormState {
     orderType: {

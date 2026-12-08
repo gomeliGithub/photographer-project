@@ -1,4 +1,4 @@
-export default async function GalleryLayout({ children }: LayoutProps<"/">) {
+export default async function GalleryLayout ({ children }: LayoutProps<"/gallery">) {
     return (
         <div>
             <div className='mt-5 p-3 font-family-dancing-script-bold'>

@@ -2,9 +2,9 @@ import Link from 'next/link';
 import Image from 'next/image'
 import type { JSX } from 'react';
 
-import CarouselComponent from './components/client/CarouselComponent';
-import TriggerServerModal from './components/client/modal/TriggerServerModal';
-import HomeClient from './components/client/HomeClient';
+import CarouselComponent from './common/components/client/CarouselComponent';
+import TriggerServerModal from './common/components/client/modal/TriggerServerModal';
+import HomeClient from './common/components/client/HomeClient';
 
 import type { 
     ICompressedImageWithoutRelationFields, IDiscount, IHomePageDataState, IImagePhotographyType, Image_display_types, 

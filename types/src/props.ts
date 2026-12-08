@@ -47,3 +47,5 @@ export interface ITooltipProps {
 export interface IFormProccesingProps {
     signOperation: 'up' | 'in';
 }
+
+export interface IPasswordFieldContainerProps extends IFormProccesingProps { }

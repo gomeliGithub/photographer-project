@@ -1,11 +1,13 @@
-import { createAppAsyncThunk } from "../store";
-import { modalSlice } from "../slices/modalSlice";
+import { createAppAsyncThunk } from "@/app/redux/store";
+import { modalSlice } from "@/app/redux/slices/modalSlice";
+
+import type { IClientBrowser } from "@photographer-project/types";
 
 import { environment } from "@/app/environment";
 
-export const fetchActiveClientData = createAppAsyncThunk(
+export const fetchActiveClientData = createAppAsyncThunk<IClientBrowser, void>(
     'activeClient/fetchActiveClient',
-    async (_, { dispatch, rejectWithValue }) => {
+    async (_, { dispatch }) => {
         try {
             const res: Response = await fetch(`${ environment.apiServerURL }/auth/getActiveClient`, {
                 method: 'GET',
@@ -13,10 +15,8 @@ export const fetchActiveClientData = createAppAsyncThunk(
             });
             
             return await res.json();
-        } catch ( err ) {
+        } catch {
             dispatch(modalSlice.actions.open({ props: { title: 'Add Translation', type: 'error' } }));
-
-            if ( err instanceof Error ) return rejectWithValue(err.message);
         }
     }
 );

@@ -2,8 +2,8 @@
 
 import type { JSX, SyntheticEvent } from "react";
 
-import { useStoreSelectors } from "./hooks/useStoreSelectors";
-import { useStoreActions } from "./hooks/useStoreActions";
+import { useStoreSelectors } from "@/app/common/hooks/useStoreSelectors";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 export default function MainContainer ({ children }: { children: React.ReactNode }): JSX.Element {
     const navbarIsCollapsed: boolean = useStoreSelectors('navbar', 'isCollapsed');

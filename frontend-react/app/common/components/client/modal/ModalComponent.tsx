@@ -3,8 +3,8 @@
 import type { JSX } from "react/jsx-runtime";
 import { Button, Modal } from "react-bootstrap";
 
-import { useStoreSelectors } from '../hooks/useStoreSelectors';
-import { useStoreActions } from "../hooks/useStoreActions";
+import { useStoreSelectors } from '@/app/common/hooks/useStoreSelectors';
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 import type { IModalProps } from "@photographer-project/types";
 

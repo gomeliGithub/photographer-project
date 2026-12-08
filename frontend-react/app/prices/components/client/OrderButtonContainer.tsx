@@ -2,7 +2,7 @@
 
 import type { JSX } from "react/jsx-runtime";
 
-import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 export default function OrderButtonContainer (): JSX.Element {
     const { sendOrderFormIsShowed } = useStoreActions();

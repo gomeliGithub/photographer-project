@@ -1,7 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
 
-import { fetchActiveClientData } from "../thunks/getActiveClientThunk";
+import { fetchActiveClientData } from "../thunks/fetchActiveClientThunk";
 
 import type { IActiveClientState, IClientBrowser } from "@photographer-project/types";
 

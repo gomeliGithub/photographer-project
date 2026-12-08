@@ -3,10 +3,10 @@
 import { useEffect, useEffectEvent } from 'react';
 import type { JSX } from 'react';
 
-import { useStoreSelectors } from './components/client/hooks/useStoreSelectors';
-import { useStoreActions } from './components/client/hooks/useStoreActions';
+import { useStoreSelectors } from './common/hooks/useStoreSelectors';
+import { useStoreActions } from './common/hooks/useStoreActions';
 
-import ModalComponent from './components/client/modal/ModalComponent';
+import ModalComponent from './common/components/client/modal/ModalComponent';
 
 import type { IGlobalErrorBoundaryProps } from '@photographer-project/types';
 

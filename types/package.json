@@ -1,6 +1,6 @@
 {
   "name": "@photographer-project/types",
-  "version": "1.3.5",
+  "version": "1.3.7",
   "private": true,
   "type": "commonjs",
   "description": "Local types and definitions",

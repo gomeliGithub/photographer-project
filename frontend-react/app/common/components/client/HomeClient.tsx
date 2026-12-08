@@ -4,11 +4,11 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import type { RefObject } from "react";
 
-import { useStoreSelectors } from "./hooks/useStoreSelectors";
-import { useStoreActions } from "./hooks/useStoreActions";
+import { useStoreSelectors } from "@/app/common/hooks/useStoreSelectors";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
-import { useMediaQuery } from "./hooks/useMediaQuery";
-import { useImagePhotographyContainers } from "./hooks/useImagePhotographyContainers";
+import { useMediaQuery } from "@/app/common/hooks/useMediaQuery";
+import { useImagePhotographyContainers } from "@/app/common/hooks/useImagePhotographyContainers";
 
 import type { IIntersectionObserverInit } from "@photographer-project/types";
 

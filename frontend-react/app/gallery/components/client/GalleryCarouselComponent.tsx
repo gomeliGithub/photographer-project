@@ -8,8 +8,8 @@ import { Button, ButtonGroup } from 'react-bootstrap';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Autoplay } from 'swiper/modules'
 
-import { useStoreSelectors } from '@/app/components/client/hooks/useStoreSelectors';
-import { useStoreActions } from '@/app/components/client/hooks/useStoreActions';
+import { useStoreSelectors } from '@/app/common/hooks/useStoreSelectors';
+import { useStoreActions } from '@/app/common/hooks/useStoreActions';
 
 import type { IGalleryCarouselProps } from '@photographer-project/types';
 

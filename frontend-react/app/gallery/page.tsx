@@ -3,7 +3,7 @@ import type { ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapte
 import type { JSX } from "react/jsx-runtime";
 
 import GalleryCarouselComponent from "./components/client/GalleryCarouselComponent";
-import TriggerServerModal from '@/app/components/client/modal/TriggerServerModal';
+import TriggerServerModal from '@/app/common/components/client/modal/TriggerServerModal';
 
 import type { 
     ICompressedImageWithoutRelationFields, IGalleryCompressedImagesData, IGalleryPageDataState, Image_display_types, 

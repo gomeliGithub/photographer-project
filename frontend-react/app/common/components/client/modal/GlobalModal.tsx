@@ -2,7 +2,7 @@
 
 import type { JSX } from 'react/jsx-runtime';
 
-import { useStoreSelectors } from '../hooks/useStoreSelectors';
+import { useStoreSelectors } from '@/app/common/hooks/useStoreSelectors';
 
 import ModalComponent from './ModalComponent';
 

@@ -4,10 +4,10 @@ import { useRef, useState } from "react";
 import type { RefObject, SyntheticEvent } from "react";
 import type { JSX } from "react/jsx-runtime";
 
-import TooltipComponent from "@/app/components/client/TooltipComponent";
+import TooltipComponent from "@/app/common/components/client/TooltipComponent";
 
-import { useStoreSelectors } from "@/app/components/client/hooks/useStoreSelectors";
-import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
+import { useStoreSelectors } from "@/app/common/hooks/useStoreSelectors";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 import type { Image_photography_types, ISendOrderFormState } from "@photographer-project/types";
 

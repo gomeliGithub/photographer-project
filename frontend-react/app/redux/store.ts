@@ -1,3 +1,4 @@
+import type { NextRouter } from 'next/router';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { configureStore, createAsyncThunk, createSelector } from '@reduxjs/toolkit'
 
@@ -6,16 +7,27 @@ import navbarSlice from "@/app/redux/slices/navbarSlice";
 import activeClientSlice from '@/app/redux/slices/activeClientSlice';
 import modalSlice from '@/app/redux/slices/modalSlice';
 import pricesSlice from './slices/pricesSlice';
+import signFormSlice from './slices/signFormSlice';
 
-export const makeStore = () => {
+export interface ThunkExtraArgs {
+    router: NextRouter;
+}
+
+export const makeStore = ( extraArgument: ThunkExtraArgs ) => {
     return configureStore({
         reducer: {
             common: commonSlice,
             navbar: navbarSlice,
             activeClient: activeClientSlice,
             modal: modalSlice,
-            prices: pricesSlice
-        }
+            prices: pricesSlice,
+            signForm: signFormSlice
+        },
+        middleware: ( getDefaultMiddleware ) => getDefaultMiddleware({
+            thunk: {
+                extraArgument
+            }
+        })
     });
 }
 
@@ -39,12 +51,6 @@ export const store = configureStore({
 // export const useAppStore = useStore.withTypes<typeof store>();
 // export const createAppSelector = createSelector.withTypes<AppState>();
 
-/*
-export const extraArgument = {
-    router
-};
-*/
-
 export type AppStore = ReturnType<typeof makeStore>;
 export type RootState = ReturnType<AppStore['getState']>
 export type AppDispatch = AppStore['dispatch'];
@@ -56,5 +62,5 @@ export const createAppSelector = createSelector.withTypes<RootState>();
 export const createAppAsyncThunk = createAsyncThunk.withTypes<{
     state: RootState;
     dispatch: AppDispatch;
-    // extra: typeof extraArgument;
+    extra: ThunkExtraArgs;
 }>();

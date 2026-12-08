@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import NavElement from "@/app/components/client/NavElement";
+import NavElement from "@/app/common/components/client/NavElement";
 
 export default function Header (): JSX.Element {
     return (

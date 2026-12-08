@@ -3,8 +3,9 @@ import { headers } from 'next/headers';
 import type { ReadonlyHeaders } from 'next/dist/server/web/spec-extension/adapters/headers';
 import type { JSX } from "react/jsx-runtime";
 
-import TooltipComponent from '@/app/components/client/TooltipComponent';
+import TooltipComponent from '@/app/common/components/client/TooltipComponent';
 import FormProccesing from '@/app/auth/components/client/FormProccesing';
+import PasswordContainerFields from './components/client/PasswordContainerFields';
 
 export default async function Auth (): Promise<JSX.Element> {
     const headersList: ReadonlyHeaders = await headers();
@@ -40,21 +41,7 @@ export default async function Auth (): Promise<JSX.Element> {
                     { signOperation === 'up' ? renderTooltipComponent() : null }
                 </div>
                 <div className='form-group input-group mb-3'>
-                    <div className='form-floating'>
-                        <input className='form-control' type='password' id="inputPassword" placeholder="password" />
-                        <label className='form-label text-wrap'>
-                            { signOperation === 'up' ? 'Add Translation' : 'Add Translation' }
-                        </label>
-                        <div className='alert alert-danger errorMessageBlock' id="passwordErrorMessageBlock">
-                            Add Translation
-                        </div>
-                    </div>
-                    <div className={ `form-check form-switch align-self-center text-center ms-2 ${ signOperation === 'up' ? 'me-1' : '' }` }>
-                        <input className='form-check-input' type="checkbox" role="switch" id="passwordVisibleSwitchCheck" />
-                        <label className='form-check-label'>
-                            Add Translation
-                        </label>
-                    </div>
+                    <PasswordContainerFields signOperation={ signOperation ?? 'in' } />
                     { signOperation === 'up' ? renderTooltipComponent() : null }
                 </div>
                 {
@@ -120,7 +107,7 @@ export default async function Auth (): Promise<JSX.Element> {
                     </div>
                 </div>
             </form>
-            <FormProccesing signOperation={ signOperation ?? 'in' } />
+            { signOperation ? <FormProccesing signOperation={ signOperation } /> : null }
         </>
     );
 }

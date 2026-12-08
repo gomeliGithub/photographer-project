@@ -6,12 +6,12 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 
 import StoreProvider from "./redux/StoreProvider";
 
-import Header from "./components/server/Header";
-import Footer from "./components/server/Footer";
-import FooterClient from "./components/client/FooterClient";
-import BootstrapClient from "./components/client/BootstrapClient";
-import GlobalModal from "./components/client/modal/GlobalModal";
-import MainContainer from "./components/client/MainContainer";
+import Header from "./common/components/server/Header";
+import Footer from "./common/components/server/Footer";
+import FooterClient from "./common/components/client/FooterClient";
+import BootstrapClient from "./common/components/client/BootstrapClient";
+import GlobalModal from "./common/components/client/modal/GlobalModal";
+import MainContainer from "./common/components/client/MainContainer";
 
 /* export const metadata: Metadata = {
     title: "Create Next App",

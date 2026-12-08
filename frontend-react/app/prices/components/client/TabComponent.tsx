@@ -3,7 +3,7 @@
 import type { JSX } from "react/jsx-runtime";
 import { Nav, Tab } from "react-bootstrap";
 
-import { useStoreActions } from "@/app/components/client/hooks/useStoreActions";
+import { useStoreActions } from "@/app/common/hooks/useStoreActions";
 
 import type { Image_photography_types } from "@photographer-project/types";
 
