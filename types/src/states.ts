@@ -1,5 +1,7 @@
-import type { IClientBrowser, Image_photography_types } from "./global";
+import type { IClientBrowser, Image_display_types, Image_photography_types } from "./global";
 import type { IModalProps } from "./props";
+import type { TSortBy_Types } from "./options";
+import type { ICompressedImageWithoutRelationFields } from "./models";
 
 export interface INavbarState {
     isCollapsed: boolean;
@@ -59,3 +61,66 @@ export interface ISendOrderFormState {
         validationStatus: boolean;
     };
 }
+
+export interface IAdminPanelState {
+    searchImagesForm: {
+        isShow: boolean;
+        fieldsData: {
+            dateFrom: string | null;
+            dateUntil: string | null;
+            photographyTypes: boolean[];
+            displayTypes: boolean[];
+            sortBy: TSortBy_Types | null;
+        },
+        fieldsDataTEST: {
+            dateFrom: { value: string | null; prevValue: string | null; validated: boolean; };
+            dateUntil: { value: string | null; prevValue: string | null; validated: boolean; };
+            photographyTypes: { value: Image_photography_types[] | null; prevValue: Image_photography_types[] | null; validated: boolean; };
+            displayTypes: { value: Image_display_types[] | null; prevValue: Image_display_types[] | null; validated: boolean; };
+            sortBy: { value: TSortBy_Types | null; prevValue: TSortBy_Types | null; validated: boolean; };
+        }
+        prevPhotographyTypesNotChange: boolean;
+        prevDisplayTypesNotChange: boolean;
+    },
+    compressedImages: {
+        list: ICompressedImageWithoutRelationFields[];
+        listCount: number;
+        additionalIsExists: boolean;
+    },
+    compressedImagesExternalData: {
+        containersAnimationCurrent: string[];
+        dataContainersAnimationCurrent: string[];
+        containersDeleteStatus: boolean[];
+        thumbnailUrls: string[];
+        containerAnimationIsDone: boolean;
+        buttonsIsHidden: boolean;
+        dataIsLoaded: boolean;
+        changeImageDataFormSubmitButtonsHiddenStatus: boolean[];
+    },
+    resetButtonIsDisabled: boolean;
+}
+
+export type TSearchImagesFormFields = IAdminPanelState['searchImagesForm']['fieldsData'];
+export type TSearchImagesFormFieldsTEST = IAdminPanelState['searchImagesForm']['fieldsDataTEST'];
+export type TSearchImagesFormFieldsPropTEST = TSearchImagesFormFieldsTEST['dateFrom' | 'dateUntil' | 'photographyTypes' | 'displayTypes' | 'sortBy'];
+export type TCompressedImagesProp = IAdminPanelState['compressedImages'];
+export type TCompressedImagesPropValue = IAdminPanelState['compressedImages'][keyof TCompressedImagesProp];
+export type TCompressedImagesExternalDataProp = IAdminPanelState['compressedImagesExternalData'];
+
+export interface ISearchImagesFormValidatedData {
+    dateFrom?: Date;
+    dateUntil?: Date;
+    photographyTypes?: Image_photography_types[];
+    displayTypes?: Image_display_types[];
+    sortBy?: TSortBy_Types;
+}
+
+/*export interface ICompressedImagesExternalData {
+    containersAnimationCurrent: string[];
+    dataContainersAnimationCurrent: string[];
+    containersDeleteStatus: boolean[];
+    thumbnailUrls: string[];
+    containerAnimationIsDone: boolean;
+    buttonsIsHidden: boolean;
+    dataIsLoaded: boolean;
+}*/

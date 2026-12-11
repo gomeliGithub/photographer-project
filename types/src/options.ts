@@ -1,6 +1,9 @@
 import type { Client_order_status, Image_display_type, Image_photography_type, Prisma } from "@prisma/client";
 import type { DefaultArgs } from "@prisma/client/runtime/library";
 
+import type { ChangeEventHandler, Key, MouseEventHandler, ReactNode } from "react";
+import type { Variant } from "react-bootstrap/esm/types";
+
 import { IJWTPayload } from "./auth";
 
 export interface IClientGetOptions {
@@ -82,7 +85,7 @@ export interface IGetFullCompressedImagesDataOptions {
     dateUntil?: Date;
     photographyTypes?: string[];
     displayTypes?: string[];
-    sortBy: SortBy_Types;
+    sortBy?: TSortBy_Types;
 }
 
 export interface IGetFullCompressedImagesListRequestOptions {
@@ -119,4 +122,34 @@ export enum SortBy_Types {
     uploadDate = 'uploadDate',
     displayedOnHomePage = 'displayedOnHomePage',
     displayedOnGalleryPage = 'displayedOnGalleryPage'
+}
+
+export type TSortBy_Types = 'originalName' | 'originalSize' | 'photographyType' | 'displayType' | 'uploadDate' | 'displayedOnHomePage' | 'displayedOnGalleryPage';
+
+export interface IRenderChangeImageDataFormListGroupItemOptions {
+    originalName: string;
+    colorVariant: Variant;
+    iconElement: ReactNode;
+    tooltipText: string;
+    elementArrKey?: Key | null;
+    imageIndexNumber?: number;
+    targetPage?: string;
+    hiddenValue?: boolean;
+    buttonTypeIsSubmit?: boolean;
+    buttonDisableValue?: boolean; 
+    buttonOnClickHandler?: MouseEventHandler<HTMLButtonElement>;
+}
+
+export interface IRenderChangeImageFormGroupRowOptions {
+    groups: {
+        controlName: string;
+        labelColClass: string;
+        labelText: string;
+        divColClass: string;
+        inputValue?: string; 
+        inputClasses?: string;
+    }[],
+    controlType: 'input' | 'select' | 'textarea';
+    imageIndex: number;
+    controlChangeHandler?: ChangeEventHandler<HTMLSelectElement, HTMLSelectElement> | ChangeEventHandler<HTMLInputElement, HTMLInputElement>;
 }

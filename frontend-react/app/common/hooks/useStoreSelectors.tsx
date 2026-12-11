@@ -7,8 +7,12 @@ import { navbarSlice } from "@/app/redux/slices/navbarSlice";
 import { activeClientSlice } from "@/app/redux/slices/activeClientSlice";
 import { pricesSlice } from "@/app/redux/slices/pricesSlice";
 import { signFormSlice } from "@/app/redux/slices/signFormSlice";
+import { adminPanelSlice } from "@/app/redux/slices/adminPanelSlice";
 
-import type { IClientBrowser, Image_photography_types, IModalProps, TClientAuthData, TValidationStatus } from "@photographer-project/types";
+import type { 
+    IClientBrowser, Image_photography_types, IModalProps, TClientAuthData, TCompressedImagesExternalDataProp, TCompressedImagesProp, TSearchImagesFormFields, 
+    TSearchImagesFormFieldsTEST, TValidationStatus 
+} from "@photographer-project/types";
 
 export function useStoreSelectors (slice: 'modal', selector: 'isOpen'): boolean;
 export function useStoreSelectors (slice: 'modal', selector: 'props'): IModalProps | null;
@@ -23,14 +27,24 @@ export function useStoreSelectors (slice: 'prices', selector: 'selectedPhotograp
 export function useStoreSelectors (slice: 'prices', selector: 'sendOrderFormIsShow'): boolean
 export function useStoreSelectors (slice: 'signForm', selector: 'clientAuthData'): TClientAuthData
 export function useStoreSelectors (slice: 'signForm', selector: 'validationStatus'): TValidationStatus
+export function useStoreSelectors (slice: 'adminPanel', selector: 'open'): boolean
+export function useStoreSelectors (slice: 'adminPanel', selector: 'fieldsData'): TSearchImagesFormFields
+export function useStoreSelectors (slice: 'adminPanel', selector: 'fieldsDataTEST'): TSearchImagesFormFieldsTEST
+export function useStoreSelectors (slice: 'adminPanel', selector: 'prevPhotographyTypesNotChange'): boolean
+export function useStoreSelectors (slice: 'adminPanel', selector: 'prevDisplayTypesNotChange'): boolean
+export function useStoreSelectors<P extends keyof TCompressedImagesProp> (slice: 'adminPanel', selector: 'compressedImages', propName: P): TCompressedImagesProp[P]
+export function useStoreSelectors<P extends keyof TCompressedImagesExternalDataProp> (slice: 'adminPanel', selector: 'compressedImagesExternalData', propName: P): TCompressedImagesExternalDataProp[P]
+export function useStoreSelectors (slice: 'adminPanel', selector: 'resetButtonIsDisabled'): boolean
 export function useStoreSelectors (
-    slice: 'modal' | 'common' | 'navbar' | 'activeClient' | 'prices' | 'signForm', 
+    slice: 'modal' | 'common' | 'navbar' | 'activeClient' | 'prices' | 'signForm' | 'adminPanel', 
     selector?: 'isOpen' | 'props' 
     | 'isHome' | 'desktopDevice' 
     | 'isCollapsed' | 'animationState' 
     | 'data' | 'isLoading' | 'type'
     | 'selectedPhotographyType' | 'sendOrderFormIsShow'
     | 'clientAuthData' | 'validationStatus'
+    | 'open' | 'fieldsData' | 'fieldsDataTEST' | 'prevPhotographyTypesNotChange' | 'prevDisplayTypesNotChange' | 'compressedImages' | 'compressedImagesExternalData' | 'resetButtonIsDisabled',
+    propName?: keyof TCompressedImagesProp | keyof TCompressedImagesExternalDataProp
 ) {
     return useAppSelector(state =>
         slice === 'modal' ?
@@ -44,6 +58,14 @@ export function useStoreSelectors (
                 selector === 'isLoading' ? activeClientSlice.selectors.isLoading(state) : activeClientSlice.selectors.type(state) :
         slice === 'prices' ?
             selector === 'selectedPhotographyType' ? pricesSlice.selectors.selectedPhotographyType(state) : pricesSlice.selectors.sendOrderFormIsShow(state) :
-        selector === 'clientAuthData' ? signFormSlice.selectors.clientAuthData(state) : signFormSlice.selectors.validationStatus(state)
+        slice === 'signForm' ?
+            selector === 'clientAuthData' ? signFormSlice.selectors.clientAuthData(state) : signFormSlice.selectors.validationStatus(state) :
+        selector === 'open' ? adminPanelSlice.selectors.isShow(state) : 
+            selector === 'fieldsData' ? adminPanelSlice.selectors.fieldsData(state) : 
+                selector === 'fieldsDataTEST' ? adminPanelSlice.selectors.fieldsDataTEST(state) :
+                    selector === 'prevPhotographyTypesNotChange' ? adminPanelSlice.selectors.prevPhotographyTypesNotChange(state) : 
+                        selector === 'prevDisplayTypesNotChange' ? adminPanelSlice.selectors.prevDisplayTypesNotChange(state) : 
+                            selector === 'compressedImages' ? adminPanelSlice.selectors.compressedImages(state, propName as keyof TCompressedImagesProp) : 
+                                selector === 'compressedImagesExternalData' ? adminPanelSlice.selectors.compressedImagesExternalData(state, propName as keyof TCompressedImagesExternalDataProp) : adminPanelSlice.selectors.resetButtonIsDisabled(state)
     );
 }

@@ -8,6 +8,7 @@ import activeClientSlice from '@/app/redux/slices/activeClientSlice';
 import modalSlice from '@/app/redux/slices/modalSlice';
 import pricesSlice from './slices/pricesSlice';
 import signFormSlice from './slices/signFormSlice';
+import adminPanelSlice from './slices/adminPanelSlice';
 
 export interface ThunkExtraArgs {
     router: NextRouter;
@@ -21,7 +22,8 @@ export const makeStore = ( extraArgument: ThunkExtraArgs ) => {
             activeClient: activeClientSlice,
             modal: modalSlice,
             prices: pricesSlice,
-            signForm: signFormSlice
+            signForm: signFormSlice,
+            adminPanel: adminPanelSlice
         },
         middleware: ( getDefaultMiddleware ) => getDefaultMiddleware({
             thunk: {

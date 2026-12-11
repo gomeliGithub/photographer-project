@@ -2,8 +2,9 @@ import type { ReactNode, JSXElementConstructor, ReactElement, SyntheticEvent } f
 import type { Placement } from "react-bootstrap/esm/types";
 import type { OverlayTriggerRenderProps } from "react-bootstrap/esm/OverlayTrigger";
 
-import type { Image_photography_types } from "./global";
+import type { Image_display_types, Image_photography_types } from "./global";
 import type { ICompressedImageWithoutRelationFields, IDiscount } from "./models";
+import type { TSortBy_Types } from "./options";
 
 export interface ICarouselProps {
     type: 'images' | 'discount' | string, 
@@ -49,3 +50,9 @@ export interface IFormProccesingProps {
 }
 
 export interface IPasswordFieldContainerProps extends IFormProccesingProps { }
+
+export interface ISearchImagesComponentProps {
+    imagePhotographyTypes: Image_photography_types[];
+    imageDisplayTypes: Image_display_types[];
+    sortBy_TypesArr: TSortBy_Types[];
+}

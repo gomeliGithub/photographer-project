@@ -7,4 +7,5 @@ export * from './rabbitmq';
 export * from './serverStates';
 export * from './auth';
 export * from './states';
+export * from './thunk';
 export * from './web-socket';

@@ -1,0 +1,54 @@
+.compressedImageContainer {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(90deg);
+    transition: transform 1s ease-in-out, opacity 1s ease-in-out;
+}
+.compressedImageContainer.hide {
+    opacity: 0; 
+    transform: translate3d(0, 0, 0) rotate(90deg);
+}
+.compressedImageContainer.show {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition: transform 400ms ease-in-out, opacity 400ms ease-in-out;
+}
+
+
+
+.compressedImageContainer.show.remove {
+    opacity: 0;
+    transform: translate3d(-120%, -120%, 0) rotate(-90deg);
+    transition: transform 400ms ease-in-out, opacity 400ms ease-in-out;
+}
+
+
+.compressedImageData {
+    --w-offset: 0%;
+    --h-offset: 0%;
+
+    width: calc(100% + var(--w-offset));
+    height: calc(100% + var(--h-offset));
+
+    transition: opacity 0.5s ease-in-out, width 0.5s ease-in-out, height 0.5s ease-in-out;
+}
+.compressedImageData.static {
+    opacity: 0;
+}
+.compressedImageData.dynamic {
+    opacity: 1;
+}
+
+
+
+.imageThumbnaiContainer.visiable {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform 0.5s ease;
+}
+.imageThumbnaiContainer.invisiable {
+    top: 50%;
+    left: 50%;
+    transform: translate(-230%, -50%);
+    transition: transform 1s ease;
+}
